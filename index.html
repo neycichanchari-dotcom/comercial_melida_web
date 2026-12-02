@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caja y Pago - Comercial Merida</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #f4f6f9;
+      color: #222;
+    }
+    .contenedor {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      padding: 24px;
+    }
+    header {
+      border-bottom: 2px solid #7b1e32;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      color: #7b1e32;
+    }
+    header p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: #555;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 20px;
+    }
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .tarjeta {
+      background: #fafafa;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .tarjeta h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+      color: #333;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 8px;
+    }
+    .campo {
+      margin-bottom: 12px;
+    }
+    .campo label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .campo input, .campo select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    .fila-dos {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: opacity 0.2s;
+    }
+    button:hover {
+      opacity: 0.9;
+    }
+    .btn-agregar {
+      background-color: #7b1e32;
+      color: #fff;
+      width: 100%;
+    }
+    .btn-rapido {
+      background-color: #eef1f5;
+      color: #333;
+      border: 1px solid #cfd6df;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      margin: 3px 3px 3px 0;
+    }
+    .btn-eliminar {
+      background-color: #dc3545;
+      color: #fff;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+    .btn-cobrar {
+      background-color: #198754;
+      color: #fff;
+      width: 100%;
+      font-size: 1.05rem;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .btn-limpiar {
+      background-color: #6c757d;
+      color: #fff;
+      width: 100%;
+      margin-top: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border-bottom: 1px solid #ddd;
+      padding: 8px 6px;
+      text-align: left;
+    }
+    th {
+      background-color: #f0f0f0;
+    }
+    .derecha {
+      text-align: right;
+    }
+    .resumen-pago {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 2px solid #ddd;
+    }
+    .total-grande {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #7b1e32;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .vuelto-box {
+      background: #e9f7ef;
+      border: 1px solid #b7e4c7;
+      color: #155724;
+      padding: 10px;
+      border-radius: 6px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+    }
+    .mensaje-exito {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      background-color: #d1e7dd;
+      color: #0f5132;
+      border: 1px solid #badbcc;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="contenedor">
+    <header>
+      <div>
+        <h1>COMERCIAL MERIDA</h1>
+        <p>Calle Garcilaso de la Vega 112 - Yurimaguas | Punto de Cobro Rápido</p>
+      </div>
+      <div id="fecha-actual" style="font-size: 0.85rem; color: #555;"></div>
+    </header>
+
+    <div class="grid">
+      <!-- PANEL IZQUIERDO: AGREGAR PRODUCTOS -->
+      <div class="tarjeta">
+        <h2>1. Agregar producto al cobro</h2>
+
+        <div class="campo">
+          <label>Productos frecuentes (clic para rellenar):</label>
+          <div id="botones-rapidos"></div>
+        </div>
+
+        <div class="campo">
+          <label for="nombre-producto">Nombre del producto</label>
+          <input type="text" id="nombre-producto" placeholder="Ej. Arroz Superior x 1kg" />
+        </div>
+
+        <div class="fila-dos">
+          <div class="campo">
+            <label for="cantidad-producto">Cantidad</label>
+            <input type="number" id="cantidad-producto" value="1" min="0.1" step="any" />
+          </div>
+          <div class="campo">
+            <label for="precio-producto">Precio Unitario (S/)</label>
+            <input type="number" id="precio-producto" placeholder="0.00" min="0" step="0.10" />
+          </div>
+        </div>
+
+        <button class="btn-agregar" onclick="agregarProducto()">+ Agregar a la lista</button>
+      </div>
+
+      <!-- PANEL DERECHO: DETALLE Y PAGO -->
+      <div class="tarjeta">
+        <h2>2. Detalle de venta y pago</h2>
+
+        <div class="campo">
+          <label for="cliente">Cliente (opcional)</label>
+          <input type="text" id="cliente" placeholder="Público General" />
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Cant.</th>
+              <th>Producto</th>
+              <th class="derecha">P. Unit</th>
+              <th class="derecha">Importe</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tabla-detalle">
+            <tr>
+              <td colspan="5" style="text-align:center; color:#888;">No hay productos agregados</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="resumen-pago">
+          <div class="total-grande">
+            <span>TOTAL A PAGAR:</span>
+            <span>S/ <span id="total-pagar">0.00</span></span>
+          </div>
+
+          <div class="fila-dos">
+            <div class="campo">
+              <label for="metodo-pago">Método de pago</label>
+              <select id="metodo-pago" onchange="actualizarVuelto()">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Yape">Yape</option>
+                <option value="Plin">Plin</option>
+                <option value="Transferencia">Transferencia</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="monto-recibido">Monto recibido (S/)</label>
+              <input type="number" id="monto-recibido" placeholder="0.00" min="0" step="0.10" oninput="actualizarVuelto()" />
+            </div>
+          </div>
+
+          <div class="vuelto-box">
+            <span>Vuelto:</span>
+            <span>S/ <span id="vuelto">0.00</span></span>
+          </div>
+
+          <button class="btn-cobrar" onclick="procesarPago()">Confirmar y Cobrar</button>
+          <button class="btn-limpiar" onclick="limpiarVenta()">Nueva Venta</button>
+
+          <div id="mensaje-exito" class="mensaje-exito"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Lista local de productos frecuentes (sin consulta a servidor)
+    const productosFrecuentes = [
+      { nombre: "Arroz Extra x 1kg", precio: 4.50 },
+      { nombre: "Azúcar Rubia x 1kg", precio: 4.20 },
+      { nombre: "Aceite Vegetal 1L", precio: 9.50 },
+      { nombre: "Leche Evaporada Tarro", precio: 4.30 },
+      { nombre: "Fideo Tallarín 500g", precio: 3.20 },
+      { nombre: "Detergente 500g", precio: 5.50 }
+    ];
+
+    let carrito = [];
+
+    // Mostrar fecha actual
+    document.getElementById("fecha-actual").textContent = new Date().toLocaleDateString("es-PE", {
+      weekday: "short", year: "numeric", month: "short", day: "numeric"
+    });
+
+    // Cargar botones de acceso rápido
+    const contenedorRapidos = document.getElementById("botones-rapidos");
+    productosFrecuentes.forEach(prod => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-rapido";
+      btn.textContent = `${prod.nombre} (S/ ${prod.precio.toFixed(2)})`;
+      btn.onclick = () => {
+        document.getElementById("nombre-producto").value = prod.nombre;
+        document.getElementById("precio-producto").value = prod.precio.toFixed(2);
+        document.getElementById("cantidad-producto").value = 1;
+        document.getElementById("cantidad-producto").focus();
+      };
+      contenedorRapidos.appendChild(btn);
+    });
+
+    function agregarProducto() {
+      const nombre = document.getElementById("nombre-producto").value.trim();
+      const cantidad = parseFloat(document.getElementById("cantidad-producto").value);
+      const precio = parseFloat(document.getElementById("precio-producto").value);
+
+      if (!nombre || isNaN(cantidad) || cantidad <= 0 || isNaN(precio) || precio < 0) {
+        alert("Ingresa un nombre válido, cantidad mayor a 0 y precio.");
+        return;
+      }
+
+      const subtotal = cantidad * precio;
+      carrito.push({ nombre, cantidad, precio, subtotal });
+
+      // Limpiar inputs de producto
+      document.getElementById("nombre-producto").value = "";
+      document.getElementById("cantidad-producto").value = 1;
+      document.getElementById("precio-producto").value = "";
+      document.getElementById("nombre-producto").focus();
+
+      renderizarTabla();
+    }
+
+    function eliminarProducto(indice) {
+      carrito.splice(indice, 1);
+      renderizarTabla();
+    }
+
+    function renderizarTabla() {
+      const tbody = document.getElementById("tabla-detalle");
+      tbody.innerHTML = "";
+
+      if (carrito.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#888;">No hay productos agregados</td></tr>';
+        document.getElementById("total-pagar").textContent = "0.00";
+        actualizarVuelto();
+        return;
+      }
+
+      let total = 0;
+      carrito.forEach((item, index) => {
+        total += item.subtotal;
+        const fila = document.createElement("tr");
+        fila.innerHTML = `
+          <td>${item.cantidad}</td>
+          <td>${item.nombre}</td>
+          <td class="derecha">S/ ${item.precio.toFixed(2)}</td>
+          <td class="derecha">S/ ${item.subtotal.toFixed(2)}</td>
+          <td class="derecha">
+            <button class="btn-eliminar" onclick="eliminarProducto(${index})">X</button>
+          </td>
+        `;
+        tbody.appendChild(fila);
+      });
+
+      document.getElementById("total-pagar").textContent = total.toFixed(2);
+      actualizarVuelto();
+    }
+
+    function actualizarVuelto() {
+      const total = parseFloat(document.getElementById("total-pagar").textContent) || 0;
+      const metodo = document.getElementById("metodo-pago").value;
+      const inputRecibido = document.getElementById("monto-recibido");
+
+      if (metodo !== "Efectivo") {
+        inputRecibido.value = total > 0 ? total.toFixed(2) : "";
+      }
+
+      const recibido = parseFloat(inputRecibido.value) || 0;
+      const vuelto = recibido - total;
+      document.getElementById("vuelto").textContent = vuelto > 0 ? vuelto.toFixed(2) : "0.00";
+    }
+
+    function procesarPago() {
+      const total = parseFloat(document.getElementById("total-pagar").textContent) || 0;
+      if (carrito.length === 0 || total <= 0) {
+        alert("Agrega al menos un producto antes de cobrar.");
+        return;
+      }
+
+      const metodo = document.getElementById("metodo-pago").value;
+      const recibido = parseFloat(document.getElementById("monto-recibido").value) || 0;
+
+      if (metodo === "Efectivo" && recibido < total) {
+        alert("El monto recibido en efectivo es menor al total a pagar.");
+        return;
+      }
+
+      const cliente = document.getElementById("cliente").value.trim() || "Público General";
+      const vuelto = Math.max(0, recibido - total).toFixed(2);
+
+      const boxExito = document.getElementById("mensaje-exito");
+      boxExito.style.display = "block";
+      boxExito.innerHTML = `
+        <strong>¡Pago registrado correctamente!</strong><br>
+        Cliente: ${cliente} | Método: ${metodo}<br>
+        Total cobrado: S/ ${total.toFixed(2)} | Vuelto entregado: S/ ${vuelto}
+      `;
+    }
+
+    function limpiarVenta() {
+      carrito = [];
+      document.getElementById("cliente").value = "";
+      document.getElementById("monto-recibido").value = "";
+      document.getElementById("metodo-pago").value = "Efectivo";
+      document.getElementById("mensaje-exito").style.display = "none";
+      renderizarTabla();
+    }
+  </script>
+
+</body>
+</html>
