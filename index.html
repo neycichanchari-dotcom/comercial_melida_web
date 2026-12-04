@@ -362,26 +362,35 @@ let usuarioActual = null;
         aplicarPermisosPorRol();
     }
 async function iniciarSesion() {
-        const email = document.getElementById('login-email').value.trim();
-        const password = document.getElementById('login-password').value;
-        const errEl = document.getElementById('login-error');
-        if (!email || !password) {
-            errEl.textContent = 'Ingresa tu correo y contraseña.';
-            return;
-        }
-        errEl.textContent = 'Verificando...';
-        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) {
-            errEl.textContent = 'Correo o contraseña incorrectos.';
-            return;
-        }
-        errEl.textContent = '';
-        document.getElementById('login-password').value = '';
-        await cargarRolUsuario();
-        aplicarPermisosPorRol();
-        document.getElementById('pantalla-login').style.display = 'none';
-        await arrancarSistema();
-    }
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+
+  if (!email || !password) {
+    errEl.textContent = 'Ingresa tu correo y contraseña.';
+    return;
+  }
+
+  if (!supabaseClient) {
+    errEl.textContent = 'Error: supabaseClient no se inicializó.';
+    return;
+  }
+
+  errEl.textContent = 'Verificando...';
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    errEl.textContent = 'Error Supabase: ' + error.message;
+    return;
+  }
+
+  errEl.textContent = '';
+  document.getElementById('login-password').value = '';
+  await cargarRolUsuario();
+  aplicarPermisosPorRol();
+  document.getElementById('pantalla-login').style.display = 'none';
+  await arrancarSistema();
+}
     
     async function cerrarSesion() {
         if (supabaseClient) await supabaseClient.auth.signOut();
