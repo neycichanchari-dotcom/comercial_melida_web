@@ -70,6 +70,7 @@
     <h2 style="margin:0 0 4px; color:#1f3a52;">COMERCIAL MELIDA</h2>
     <p style="margin:0 0 18px; color:#666; font-size:0.9em;">Acceso autorizado al sistema POS</p>
     <input type="email" id="login-email" placeholder="Correo electrónico" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:10px; border:1px solid #ccc; border-radius:6px; font-size:1em;">
+    <button type="button" onclick="const p=document.getElementById('login-password'); p.type=p.type==='password'?'text':'password';" style="margin:0 0 10px 0; background:none; border:none; color:#1f3a52; cursor:pointer; font-size:0.85em;">👁️ Mostrar / Ocultar contraseña</button>
     <input type="password" id="login-password" placeholder="Contraseña" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:14px; border:1px solid #ccc; border-radius:6px; font-size:1em;" onkeydown="if(event.key==='Enter') iniciarSesion()">
     <button onclick="iniciarSesion()" style="width:100%; padding:11px; background:#1f3a52; color:white; border:none; border-radius:6px; font-weight:bold; font-size:1em; cursor:pointer;">Ingresar al Sistema</button>
     <p id="login-error" style="color:#c0392b; font-size:0.88em; margin:10px 0 0; min-height:18px;"></p>
