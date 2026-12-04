@@ -83,10 +83,10 @@
         Venta de Abarrotes, Bebidas y Golosinas<br>
         Calle Garcilazo N° 112 - Yurimaguas<br>
         Cel: 945 033 512 - 944 850 197<br>
+        <span id="badge-rol-usuario" style="display:inline-block; margin-top:4px; padding:2px 8px; border-radius:10px; background:#1f3a52; color:#fff; font-size:0.8em; font-weight:bold;">Rol: Verificando...</span><br>
         <button onclick="cerrarSesion()" style="margin-top:6px; background:#c0392b; color:white; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">Cerrar Sesión</button>
     </div>
 </header>
-
 <div class="nav-buttons">
     <button id="btn-nav-productos" class="btn-primary active" onclick="mostrarSeccion('productos')">📦 Inventario y Vencimientos</button>
     <button id="btn-nav-ventas" class="btn-primary" onclick="mostrarSeccion('ventas')">🛒 Nueva Venta</button>
@@ -302,17 +302,65 @@
         return `${y}-${m}-${d}`;
     }
 
+let usuarioActual = null;
+    let rolActual = 'visualizador';
+
+    async function cargarRolUsuario() {
+        rolActual = 'visualizador';
+        usuarioActual = null;
+        const badgeRol = document.getElementById('badge-rol-usuario');
+
+        if (!supabaseClient) {
+            if (badgeRol) badgeRol.textContent = 'Rol: VISUALIZADOR';
+            return rolActual;
+        }
+
+        const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+        if (userError || !user) {
+            if (badgeRol) badgeRol.textContent = 'Rol: VISUALIZADOR';
+            return rolActual;
+        }
+
+        usuarioActual = user;
+
+        const { data: perfil, error: perfilError } = await supabaseClient
+            .from('perfiles')
+            .select('rol')
+            .eq('id', user.id)
+            .single();
+
+        if (!perfilError && perfil && perfil.rol) {
+            rolActual = perfil.rol;
+        }
+
+        if (badgeRol) {
+            badgeRol.textContent = `Rol: ${String(rolActual).toUpperCase()}`;
+            badgeRol.style.background = rolActual === 'administrador' ? '#27ae60' : '#d68910';
+        }
+
+        return rolActual;
+    }
+
+    function aplicarPermisosPorRol() {
+        const esAdmin = rolActual === 'administrador';
+        document.querySelectorAll('[data-solo-admin="true"]').forEach((el) => {
+            el.style.display = esAdmin ? '' : 'none';
+        });
+    }
     async function arrancarSistema() {
         cargarDatosLocales();
         const hoy = fechaLocalISO();
         document.getElementById('hist-desde').value = hoy;
         document.getElementById('hist-hasta').value = hoy;
         document.getElementById('gasto-fecha').value = hoy;
-        if (supabaseClient) await sincronizarConSupabase();
+        if (supabaseClient) {
+            await cargarRolUsuario();
+            await sincronizarConSupabase();
+        }
         renderizarTodo();
+        aplicarPermisosPorRol();
     }
-
-    async function iniciarSesion() {
+async function iniciarSesion() {
         const email = document.getElementById('login-email').value.trim();
         const password = document.getElementById('login-password').value;
         const errEl = document.getElementById('login-error');
@@ -328,10 +376,12 @@
         }
         errEl.textContent = '';
         document.getElementById('login-password').value = '';
+        await cargarRolUsuario();
+        aplicarPermisosPorRol();
         document.getElementById('pantalla-login').style.display = 'none';
         await arrancarSistema();
     }
-
+    
     async function cerrarSesion() {
         if (supabaseClient) await supabaseClient.auth.signOut();
         document.getElementById('login-password').value = '';
