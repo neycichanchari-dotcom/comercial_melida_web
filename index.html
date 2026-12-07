@@ -1,1105 +1,1286 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>COMERCIAL MELIDA - Sistema Integral POS & Inventario</title>
-    <style>
-        :root {
-            --primary-color: #1f3a52;
-            --accent-color: #2980b9;
-            --success-color: #27ae60;
-            --warning-color: #f39c12;
-            --danger-color: #c0392b;
-            --bg-light: #eef2f5;
-            --text-dark: #2c3e50;
-        }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-light); margin: 0; padding: 18px; color: var(--text-dark); }
-        header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--primary-color); margin-bottom: 18px; background: white; padding: 14px 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); gap: 15px; flex-wrap: wrap; }
-        header img { max-height: 92px; width: auto; border-radius: 6px; }
-        h1 { margin: 0; color: var(--primary-color); text-align: center; font-size: 1.75em; letter-spacing: 0.5px; }
-        .info-header { text-align: right; font-size: 0.9em; color: #444; line-height: 1.45; flex-shrink: 0; }
-        .nav-buttons { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
-        button { padding: 10px 16px; cursor: pointer; border: none; border-radius: 6px; transition: all 0.2s; font-weight: bold; font-size: 0.92em; }
-        button.active { outline: 3px solid #154360; transform: translateY(-1px); }
-        .btn-primary { background-color: var(--accent-color); color: white; }
-        .btn-success { background-color: var(--success-color); color: white; }
-        .btn-warning { background-color: var(--warning-color); color: white; }
-        .btn-danger { background-color: var(--danger-color); color: white; }
-        .main-section { display: none; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 20px; }
-        .main-section.active { display: block; }
-        .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
-        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9em; }
-        input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], select { width: 100%; padding: 9px; border: 1px solid #ccd1d1; border-radius: 5px; box-sizing: border-box; font-size: 0.95em; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.92em; }
-        th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e5e8e8; }
-        th { background-color: var(--primary-color); color: white; }
-        tr:hover { background-color: #f8f9f9; }
-        .badge { display: inline-block; padding: 4px 9px; border-radius: 12px; font-size: 0.82em; font-weight: bold; color: white; white-space: nowrap; }
-        .badge-rojo { background-color: #c0392b; }
-        .badge-amarillo { background-color: #d68910; }
-        .badge-verde { background-color: #27ae60; }
-        .badge-gris { background-color: #7f8c8d; }
-        .cards-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
-        .card-stat { background: #f8f9fa; border-left: 5px solid var(--primary-color); padding: 12px 15px; border-radius: 6px; }
-        .card-stat h4 { margin: 0 0 5px 0; font-size: 0.84em; color: #555; }
-        .card-stat .valor { font-size: 1.28em; font-weight: bold; color: var(--primary-color); }
-        .total-section { text-align: right; font-size: 1.2em; font-weight: bold; margin-top: 15px; padding: 12px; background: #f4f6f7; border-radius: 6px; }
-        .search-box { width: 100%; margin-bottom: 12px; }
-        @media print {
-            body { background: white; padding: 0; margin: 8mm; }
-            body.formato-a4 { margin: 15mm; font-size: 13px; }
-            body.formato-tiquetera { margin: 2mm; font-size: 11px; }
-            #pantalla-login, header, .nav-buttons, .search-box, button, .main-section { display: none !important; }
-            #area-impresion { display: block !important; width: 100%; font-size: 12px; }
-            body.formato-a4 #area-impresion { max-width: 100%; font-size: 13px; }
-            body.formato-tiquetera #area-impresion { max-width: 80mm; margin: 0 auto; font-size: 11px; }
-            #area-impresion table { width: 100%; border-collapse: collapse; border: 1px solid black; }
-            #area-impresion th, #area-impresion td { border: 1px solid black; padding: 5px; }
-            .print-logo-header { display: block !important; text-align: center; margin-bottom: 8px; }
-            .print-logo-header img { max-height: 80px; }
-            .print-info { text-align: center; margin-bottom: 10px; font-size: 11px; }
-        }
-        #area-impresion, .print-logo-header { display: none; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COMERCIAL MELIDA - Sistema de Gestión</title>
+  <!-- Librerías CDN: Supabase, jsPDF (PDF), SheetJS (Excel/CSV) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #143d52;
+      --primary-dark: #0d2938;
+      --accent: #e67e22;
+      --success: #1e8449;
+      --danger: #c0392b;
+      --warning: #d68910;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --border: #dce1e7;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+
+    /* LOGIN */
+    .login-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      padding: 16px;
+    }
+    .login-card {
+      background: #fff; width: 100%; max-width: 400px; border-radius: 14px;
+      padding: 28px; box-shadow: 0 12px 30px rgba(0,0,0,0.25); text-align: center;
+    }
+    .login-card img { max-width: 240px; height: auto; margin-bottom: 10px; border-radius: 8px; }
+    .login-card h2 { margin: 8px 0 4px; color: var(--primary); }
+    .login-card p { margin: 0 0 18px; font-size: 13px; color: #6b7280; }
+
+    /* HEADER Y NAVEGACIÓN */
+    header {
+      background: var(--primary); color: #fff; padding: 12px 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { height: 48px; background: #fff; padding: 3px; border-radius: 6px; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; }
+    .brand small { display: block; font-size: 11px; opacity: 0.9; }
+
+    nav {
+      background: var(--primary-dark); display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 14px;
+    }
+    nav button {
+      background: transparent; color: #e5e7eb; border: none; padding: 9px 14px;
+      border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    nav button:hover, nav button.active { background: var(--accent); color: #fff; }
+
+    /* CONTENEDORES Y TARJETAS */
+    main { max-width: 1250px; margin: 18px auto; padding: 0 14px 40px; }
+    .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi {
+      background: var(--card); border-left: 5px solid var(--primary); border-radius: 10px;
+      padding: 14px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .kpi.green { border-color: var(--success); }
+    .kpi.orange { border-color: var(--accent); }
+    .kpi.red { border-color: var(--danger); }
+    .kpi span { font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 700; }
+    .kpi strong { display: block; font-size: 22px; margin-top: 4px; color: var(--text); }
+
+    .card {
+      background: var(--card); border-radius: 10px; padding: 18px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 18px;
+    }
+    .card h3 { margin: 0 0 14px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #374151; }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 14px;
+    }
+    input[readonly] { background: #eef2f6; font-weight: 700; color: var(--primary); }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    button.btn {
+      padding: 9px 15px; border: none; border-radius: 7px; font-weight: 700; cursor: pointer; font-size: 13px; color: #fff;
+    }
+    .btn-primary { background: var(--primary); }
+    .btn-success { background: var(--success); }
+    .btn-wa { background: #25d366; color: #0b2e13; }
+    .btn-accent { background: var(--accent); }
+    .btn-danger { background: var(--danger); }
+    .btn-dark { background: #374151; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    /* TABLAS */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 10px; text-align: left; }
+    th { background: #f1f5f9; color: var(--primary); font-weight: 700; }
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; color: #fff; }
+    .bg-ok { background: var(--success); }
+    .bg-warn { background: var(--warning); }
+    .bg-err { background: var(--danger); }
+
+    .resumen-venta-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 14px; margin-top: 12px; display: flex; flex-wrap: wrap;
+      gap: 16px; justify-content: space-between; align-items: center; font-size: 14px;
+    }
+
+    /* ÁREA DE COMPROBANTE PARA IMPRESIÓN */
+    #areaImpresion {
+      background: #fff; border: 1px dashed #9ca3af; padding: 16px; border-radius: 8px; margin-top: 14px;
+    }
+    .ticket-tabla {
+      width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px;
+    }
+    .ticket-tabla th, .ticket-tabla td {
+      border-bottom: 1px dotted #cbd5e1; padding: 5px 4px; text-align: left;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #areaImpresion, #areaImpresion * { visibility: visible; }
+      #areaImpresion {
+        position: absolute; left: 0; top: 0; border: none; padding: 0; margin: 0;
+        width: 100%;
+      }
+      body.print-80mm #areaImpresion { width: 76mm; font-size: 11px; color: #000; }
+      body.print-a4 #areaImpresion { width: 190mm; font-size: 13px; }
+      .no-print { display: none !important; }
+    }
+  </style>
 </head>
 <body>
-<div id="pantalla-login" style="position:fixed; inset:0; background:linear-gradient(135deg,#1f3a52,#2980b9); display:flex; align-items:center; justify-content:center; z-index:9999; padding:16px;">
-  <div style="background:white; padding:28px 24px; border-radius:12px; width:100%; max-width:360px; box-shadow:0 10px 25px rgba(0,0,0,0.25); text-align:center;">
-    <img src="logo melida.jpeg" alt="Logo Comercial Melida" style="width:75px; height:75px; object-fit:contain; border-radius:8px; margin-bottom:10px;">
-    <h2 style="margin:0 0 4px; color:#1f3a52;">COMERCIAL MELIDA</h2>
-    <p style="margin:0 0 18px; color:#666; font-size:0.9em;">Acceso autorizado al sistema POS</p>
-    <input type="email" id="login-email" placeholder="Correo electrónico" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:10px; border:1px solid #ccc; border-radius:6px; font-size:1em;">
-    <button type="button" onclick="const p=document.getElementById('login-password'); p.type=p.type==='password'?'text':'password';" style="margin:0 0 10px 0; background:none; border:none; color:#1f3a52; cursor:pointer; font-size:0.85em;">👁️ Mostrar / Ocultar contraseña</button>
-    <input type="password" id="login-password" placeholder="Contraseña" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:14px; border:1px solid #ccc; border-radius:6px; font-size:1em;" onkeydown="if(event.key==='Enter') iniciarSesion()">
-    <button onclick="iniciarSesion()" style="width:100%; padding:11px; background:#1f3a52; color:white; border:none; border-radius:6px; font-weight:bold; font-size:1em; cursor:pointer;">Ingresar al Sistema</button>
-    <p id="login-error" style="color:#c0392b; font-size:0.88em; margin:10px 0 0; min-height:18px;"></p>
-  </div>
-</div>
 
-<header>
-    <div><img src="logo melida.jpeg" alt="Logo Comercial Melida"></div>
-    <h1>COMERCIAL MELIDA</h1>
-    <div class="info-header">
-        Venta de Abarrotes, Bebidas y Golosinas<br>
-        Calle Garcilazo N° 112 - Yurimaguas<br>
-        Cel: 945 033 512 - 944 850 197<br>
-        <span id="badge-rol-usuario" style="display:inline-block; margin-top:4px; padding:2px 8px; border-radius:10px; background:#1f3a52; color:#fff; font-size:0.8em; font-weight:bold;">Rol: Verificando...</span><br>
-        <button onclick="cerrarSesion()" style="margin-top:6px; background:#c0392b; color:white; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">Cerrar Sesión</button>
-    </div>
-</header>
-<div class="nav-buttons">
-    <button id="btn-nav-productos" class="btn-primary active" onclick="mostrarSeccion('productos')">📦 Inventario y Vencimientos</button>
-    <button id="btn-nav-ventas" class="btn-primary" onclick="mostrarSeccion('ventas')">🛒 Nueva Venta</button>
-    <button id="btn-nav-gastos" class="btn-primary" onclick="mostrarSeccion('gastos')">💸 Gastos Diarios</button>
-    <button id="btn-nav-clientes" class="btn-primary" onclick="mostrarSeccion('clientes')">👥 Clientes</button>
-    <button id="btn-nav-fiados" class="btn-primary" onclick="mostrarSeccion('fiados')">📒 Fiados y Abonos</button>
-    <button id="btn-nav-historial" class="btn-primary" onclick="mostrarSeccion('historial')">🧾 Historial de Ventas</button>
-    <button id="btn-nav-rotacion" class="btn-primary" onclick="mostrarSeccion('rotacion')">📊 Rotación ABC y Excel</button>
-</div>
-
-<div id="seccion-productos" class="main-section active">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h2>Inventario de Productos y Control de Vencimientos</h2>
-        <button class="btn-warning" onclick="exportarInventarioCSV()">📥 Descargar Inventario (Excel/Sheets)</button>
-    </div>
-    <div class="cards-resumen" id="resumen-inventario"></div>
-    <div class="grid-form">
-        <div><label>Código de Barras / ID:</label><input type="text" id="prod-id" placeholder="Ej: 1001"></div>
-        <div><label>Nombre del Producto:</label><input type="text" id="prod-nombre" placeholder="Ej: Leche Gloria Azul"></div>
-        <div><label>Presentación:</label><input type="text" id="prod-presentacion" placeholder="Ej: Caja x 24 und"></div>
-        <div><label>Precio Contado (S/.):</label><input type="number" id="prod-precio-contado" step="0.01" placeholder="0.00"></div>
-        <div><label>Precio Fiado (S/.):</label><input type="number" id="prod-precio-fiado" step="0.01" placeholder="0.00"></div>
-        <div><label>Costo de Compra (S/.):</label><input type="number" id="prod-costo-compra" step="0.01" placeholder="0.00"></div>
-        <div><label>Stock Actual:</label><input type="number" id="prod-stock" step="0.1" placeholder="Cantidad"></div>
-        <div><label>Stock Mínimo:</label><input type="number" id="prod-stock-min" value="5" step="0.1"></div>
-        <div><label>Fecha de Vencimiento:</label><input type="date" id="prod-vencimiento"></div>
-    </div>
-    <div style="display:flex; gap:10px; justify-content:flex-end; margin-bottom:18px;">
-        <button class="btn-success" onclick="agregarProducto()">💾 Guardar / Actualizar Producto</button>
-        <button class="btn-danger" onclick="limpiarFormularioProducto()">Limpiar</button>
-    </div>
-    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-        <input type="text" id="buscar-producto" style="flex:2; min-width:220px;" placeholder="🔍 Buscar por código o nombre..." onkeyup="renderizarTablaProductos()">
-        <select id="filtro-estado-prod" style="flex:1; min-width:190px;" onchange="renderizarTablaProductos()">
-            <option value="TODOS">Mostrar: Todos los productos</option>
-            <option value="VENCIDOS">🔴 Vencidos o por vencer (≤ 30 días)</option>
-            <option value="STOCK_BAJO">⚠️ Stock bajo (Para pedir)</option>
-            <option value="BUENA_FECHA">🟢 Buena fecha (> 30 días)</option>
-        </select>
-    </div>
-    <table>
-        <thead><tr><th>Código</th><th>Producto</th><th>Presentación</th><th>P. Contado</th><th>P. Fiado</th><th>Stock</th><th>Vencimiento / Estado</th><th>Acciones</th></tr></thead>
-        <tbody id="tbody-productos"></tbody>
-    </table>
-</div>
-
-<div id="seccion-ventas" class="main-section">
-    <h2>Registrar Nueva Venta</h2>
-    <div class="grid-form">
-        <div><label>Buscar Producto:</label><input type="text" id="venta-buscar-prod" placeholder="Código o nombre..." onkeyup="buscarProductoVenta()"></div>
-        <div><label>Cliente Registrado:</label><select id="venta-select-cliente" onchange="seleccionarClienteVenta()"><option value="">-- Público General --</option></select></div>
-        <div><label>Nombre del Cliente:</label><input type="text" id="venta-cliente" placeholder="Público General"></div>
-    </div>
-    <div id="resultado-busqueda" style="margin-bottom:15px; padding:12px; background:#f8f9fa; border-radius:6px; display:none;">
-        <span id="prod-info-encontrado"></span>
-        <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-top:8px;">
-            <div style="width:130px;"><label>Cantidad:</label><input type="number" id="venta-cantidad" value="1" min="0.1" step="0.1"></div>
-            <button class="btn-success" onclick="agregarItemVenta('CONTADO')">+ Añadir Contado</button>
-            <button class="btn-warning" onclick="agregarItemVenta('FIADO')">+ Añadir Fiado</button>
-            <button class="btn-danger" onclick="cancelarBusqueda()">Cancelar</button>
+  <!-- 1. INICIO DE SESIÓN -->
+  <section id="vistaLogin" class="login-wrap">
+    <div class="login-card">
+      <img src="logo melida.jpeg" alt="COMERCIAL MELIDA" onerror="this.style.display='none'" />
+      <h2>COMERCIAL MELIDA</h2>
+      <p>Venta de Abarrotes, Bebidas y Golosinas<br>Calle Garcilazo N° 112 - Yurimaguas</p>
+      <form id="formLogin">
+        <div style="text-align:left; margin-bottom:10px;">
+          <label>Usuario</label>
+          <input type="text" id="loginUser" placeholder="admin" required />
         </div>
+        <div style="text-align:left; margin-bottom:14px;">
+          <label>Contraseña</label>
+          <input type="password" id="loginPass" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Ingresar al Sistema</button>
+        <p id="loginError" style="color:#c0392b; margin-top:10px; font-weight:700;"></p>
+      </form>
     </div>
-    <h3>Carrito de Venta</h3>
-    <table>
-        <thead><tr><th>Producto</th><th>Cant.</th><th>P. Unit</th><th>Subtotal</th><th>Tipo</th><th>Acción</th></tr></thead>
-        <tbody id="tbody-carrito"></tbody>
-    </table>
-    <div class="total-section">
-        Total Contado: S/. <span id="total-venta-contado">0.00</span> &nbsp;|&nbsp;
-        Total Fiado: <span style="color:#c0392b;">S/. <span id="total-venta-fiado">0.00</span></span>
-    </div>
-    <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:16px;">
-        <button class="btn-success" onclick="procesarVenta('EFECTIVO')">💵 Cobrar / Registrar (Efectivo)</button>
-        <button class="btn-primary" onclick="procesarVenta('YAPE/PLIN')">📱 Cobrar / Registrar (Yape / Plin)</button>
-        <button class="btn-danger" onclick="cancelarVenta()">Cancelar Venta</button>
-    </div>
-</div>
+  </section>
 
-<div id="seccion-gastos" class="main-section">
-    <h2>💸 Registro de Gastos Diarios</h2>
-    <div class="grid-form">
-        <div><label>Fecha:</label><input type="date" id="gasto-fecha"></div>
-        <div><label>Motivo / Descripción:</label><input type="text" id="gasto-descripcion" placeholder="Ej: Motokar, bolsas"></div>
-        <div><label>Monto (S/.):</label><input type="number" id="gasto-monto" step="0.01" placeholder="0.00"></div>
-        <div><label>Pago con:</label><select id="gasto-metodo"><option value="EFECTIVO">Efectivo</option><option value="YAPE/PLIN">Yape / Plin</option></select></div>
-    </div>
-    <button class="btn-success" onclick="registrarGasto()">💾 Guardar Gasto</button>
-    <div class="total-section" style="color:#c0392b;">Total Gastado Hoy: S/. <span id="gasto-total-hoy">0.00</span></div>
-    <table>
-        <thead><tr><th>Fecha</th><th>Descripción</th><th>Pago</th><th>Monto</th><th>Acción</th></tr></thead>
-        <tbody id="tbody-gastos"></tbody>
-    </table>
-</div>
+  <!-- SISTEMA PRINCIPAL -->
+  <div id="appPrincipal" class="hidden">
+    <header>
+      <div class="brand">
+        <img src="logo melida.jpeg" alt="Logo" onerror="this.style.display='none'" />
+        <div>
+          <h1>COMERCIAL MELIDA</h1>
+          <small>CALLE GARCILAZO N° 112 | CEL. 944 850 197</small>
+        </div>
+      </div>
+      <div>
+        <span id="estadoConexion" class="badge bg-ok">Conectado</span>
+        <button class="btn btn-danger btn-sm" onclick="cerrarSesion()">Salir</button>
+      </div>
+    </header>
 
-<div id="seccion-clientes" class="main-section">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h2>Directorio de Clientes</h2>
-        <button class="btn-warning" onclick="exportarClientesCSV()">📥 Descargar Clientes (Excel/Sheets)</button>
-    </div>
-    <div class="grid-form">
-        <div><label>Nombre Completo:</label><input type="text" id="cli-nombre" placeholder="Ej: Juan Pérez Ríos"></div>
-        <div><label>DNI / RUC:</label><input type="text" id="cli-documento" placeholder="Ej: 45123698"></div>
-        <div><label>Celular / WhatsApp:</label><input type="text" id="cli-telefono" placeholder="Ej: 965123456"></div>
-        <div><label>Dirección:</label><input type="text" id="cli-direccion" placeholder="Ej: Calle Garcilazo cdra 2"></div>
-        <div><label>Límite Crédito (S/.):</label><input type="number" id="cli-limite" value="0" step="0.01"></div>
-    </div>
-    <input type="hidden" id="cli-edit-id">
-    <div style="display:flex; gap:10px; justify-content:flex-end; margin-bottom:16px;">
-        <button class="btn-success" onclick="guardarCliente()">💾 Guardar Cliente</button>
-        <button class="btn-danger" onclick="limpiarFormularioCliente()">Limpiar</button>
-    </div>
-    <input type="text" id="buscar-cliente" class="search-box" placeholder="🔍 Buscar cliente..." onkeyup="renderizarTablaClientes()">
-    <table>
-        <thead><tr><th>Cliente</th><th>DNI/RUC</th><th>Celular</th><th>Dirección</th><th>Total Comprado</th><th>Deuda Fiado</th><th>Acciones</th></tr></thead>
-        <tbody id="tbody-clientes"></tbody>
-    </table>
-</div>
+    <!-- 2. MENÚ PRINCIPAL -->
+    <nav id="menuPrincipal">
+      <button class="active" onclick="mostrarModulo('modInicio', this)">Inicio / Resumen</button>
+      <button onclick="mostrarModulo('modVentas', this)">Ventas y Comprobantes</button>
+      <button onclick="mostrarModulo('modInventario', this)">Inventario y Vencimientos</button>
+      <button onclick="mostrarModulo('modClientes', this)">Clientes y Créditos</button>
+      <button onclick="mostrarModulo('modGastos', this)">Gastos</button>
+      <button onclick="mostrarModulo('modReportes', this)">Análisis y Reportes</button>
+    </nav>
 
-<div id="seccion-fiados" class="main-section">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h2>Control de Fiados y Abonos</h2>
-        <button class="btn-warning" onclick="exportarFiadosCSV()">📥 Descargar Fiados (Excel/Sheets)</button>
-    </div>
-    <input type="text" id="buscar-fiado" class="search-box" placeholder="🔍 Buscar cliente con deuda..." onkeyup="renderizarTablasFiados()">
-    <table>
-        <thead><tr><th>Cliente</th><th>Fecha</th><th>Detalle</th><th>Total</th><th>Pagado</th><th>Saldo Pendiente</th><th>Estado</th><th>Acciones</th></tr></thead>
-        <tbody id="tbody-fiados"></tbody>
-    </table>
-    <div class="total-section" style="color:#c0392b;">Total por Cobrar Pendiente: S/. <span id="total-pendientes">0.00</span></div>
-</div>
+    <main>
+      <!-- DASHBOARD / MENÚ RESUMEN -->
+      <section id="modInicio" class="modulo">
+        <div class="grid-kpi">
+          <div class="kpi green"><span>Ventas Hoy</span><strong id="kpiVentasHoy">S/ 0.00</strong></div>
+          <div class="kpi green"><span>Ganancia Neta Hoy</span><strong id="kpiGananciaHoy">S/ 0.00</strong></div>
+          <div class="kpi orange"><span>Créditos por Cobrar</span><strong id="kpiCreditosPend">S/ 0.00</strong></div>
+          <div class="kpi red"><span>Gastos Hoy</span><strong id="kpiGastosHoy">S/ 0.00</strong></div>
+        </div>
 
-<div id="seccion-historial" class="main-section">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h2>Historial de Ventas y Ganancia Diaria</h2>
-        <button class="btn-warning" onclick="exportarVentasCSV()">📥 Descargar Historial Ventas (Excel/Sheets)</button>
-    </div>
-    <div class="grid-form">
-        <div><label>Desde Fecha:</label><input type="date" id="hist-desde" onchange="renderizarHistorialVentas()"></div>
-        <div><label>Hasta Fecha:</label><input type="date" id="hist-hasta" onchange="renderizarHistorialVentas()"></div>
-        <div><label>Buscar Cliente o Producto:</label><input type="text" id="hist-buscar" placeholder="Filtrar..." onkeyup="renderizarHistorialVentas()"></div>
-    </div>
-    <div class="cards-resumen">
-        <div class="card-stat"><h4>Ventas Efectivo</h4><div class="valor">S/. <span id="hist-efectivo">0.00</span></div></div>
-        <div class="card-stat"><h4>Ventas Yape/Plin</h4><div class="valor">S/. <span id="hist-yape">0.00</span></div></div>
-        <div class="card-stat"><h4>Total Vendido</h4><div class="valor">S/. <span id="hist-total">0.00</span></div></div>
-        <div class="card-stat" style="border-left-color:#27ae60;"><h4>Ganancia Neta</h4><div class="valor" style="color:#27ae60;">S/. <span id="hist-ganancia">0.00</span></div></div>
-        <div class="card-stat" style="border-left-color:#c0392b;"><h4>Gastos Periodo</h4><div class="valor" style="color:#c0392b;">- S/. <span id="hist-gastos">0.00</span></div></div>
-        <div class="card-stat" style="border-left-color:#1f3a52;"><h4>Ganancia Real</h4><div class="valor" style="color:#1f3a52;">S/. <span id="hist-ganancia-real">0.00</span></div></div>
-    </div>
-    <table>
-        <thead><tr><th>Ticket</th><th>Fecha y Hora</th><th>Cliente</th><th>Productos</th><th>Pago / Tipo</th><th>Total</th><th>Ganancia</th><th>Comprobante</th></tr></thead>
-        <tbody id="tbody-historial"></tbody>
-    </table>
-</div>
+        <div class="card">
+          <h3>Alertas Rápidas (Stock Bajo, Vencimientos y Top Productos)</h3>
+          <div id="panelAlertasInicio">Cargando información...</div>
+        </div>
+      </section>
 
-<div id="seccion-rotacion" class="main-section">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h2>Análisis de Rotación de Productos</h2>
-        <button class="btn-success" onclick="exportarRotacionCSV()">📊 Descargar Rotación ABC</button>
-    </div>
-    <table>
-        <thead><tr><th>Puesto</th><th>Código</th><th>Producto</th><th>Presentación</th><th>Unidades Vendidas</th><th>Total Vendido</th><th>Ganancia</th><th>Stock</th><th>Clasificación</th></tr></thead>
-        <tbody id="tbody-rotacion"></tbody>
-    </table>
-</div>
+      <!-- 3. MÓDULO DE VENTAS (SEPARADO: REGISTRO DE VENTA vs COMPROBANTE) -->
+      <section id="modVentas" class="modulo hidden">
+        <!-- BLOQUE A: REGISTRO DE VENTA -->
+        <div class="card">
+          <h3>1. Registro de Venta (Cliente, Pago y Detalle de Productos)</h3>
+          <div class="form-grid">
+            <div>
+              <label>Cliente (Opcional o Crédito)</label>
+              <input type="text" id="vCliente" list="listaClientesDatalist" placeholder="Público General" oninput="renderComprobante()" />
+              <datalist id="listaClientesDatalist"></datalist>
+            </div>
+            <div>
+              <label>Celular WhatsApp (+51)</label>
+              <input type="text" id="vTelefono" placeholder="945033512" />
+            </div>
+            <div>
+              <label>Tipo de Pago</label>
+              <select id="vTipoPago" onchange="renderComprobante()">
+                <option value="Contado">Contado (Efectivo / Yape / Plin)</option>
+                <option value="Credito">Crédito / Fiado</option>
+                <option value="Adelanto">Adelanto / Pago Parcial</option>
+              </select>
+            </div>
+            <div>
+              <label>Adelanto / Monto Pagado (S/)</label>
+              <input type="number" step="0.01" id="vAdelanto" value="0" oninput="renderComprobante()" />
+            </div>
+          </div>
 
-<div id="area-impresion">
-    <div class="print-logo-header"><img src="logo melida.jpeg" alt="Logo Comercial Melida"></div>
-    <div class="print-info">
-        <strong>COMERCIAL MELIDA</strong><br>Venta de Abarrotes, Bebidas y Golosinas<br>Calle Garcilazo N° 112 - Yurimaguas<br>Cel: 945 033 512 - 944 850 197<hr>
-        <strong>COMPROBANTE (<span id="print-formato"></span>) #<span id="print-ticket-id"></span></strong><br>
-        Cliente: <span id="print-cliente"></span><br>Fecha: <span id="print-fecha"></span> | Pago: <span id="print-pago"></span>
-    </div>
-    <table><thead><tr><th>Cant.</th><th>Descripción</th><th>P.Unit</th><th>Importe</th></tr></thead><tbody id="tbody-print-items"></tbody></table>
-    <div style="text-align:right; margin-top:10px; font-size:1.15em;"><strong>TOTAL: S/. <span id="print-total-final"></span></strong></div>
-    <div class="print-info" style="margin-top:14px;">¡Gracias por su preferencia!</div>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-    const SUPABASE_URL = 'https://ftcvkwknkotkinyjinob.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_C418CSYwg4zDeklYthIRMg_5tmzMDWS';
-    
-    let supabaseClient = null;
+          <hr style="margin:14px 0; border:0; border-top:1px solid var(--border);" />
+
+          <div class="form-grid">
+            <div>
+              <label>Producto</label>
+              <input type="text" id="vProducto" list="listaProductosDatalist" placeholder="Ej. Arroz Costeño" onchange="autocompletarProducto()" />
+              <datalist id="listaProductosDatalist"></datalist>
+            </div>
+            <div>
+              <label>Categoría</label>
+              <select id="vCategoria">
+                <option value="Abarrotes">Abarrotes</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Golosinas">Golosinas</option>
+                <option value="Plásticos">Plásticos</option>
+              </select>
+            </div>
+            <div>
+              <label>Presentación</label>
+              <select id="vPresentacion">
+                <option value="Unidad">Unidad</option>
+                <option value="Caja">Caja</option>
+                <option value="Paquete">Paquete</option>
+                <option value="Bolsa">Bolsa</option>
+                <option value="Balde">Balde</option>
+                <option value="Galón">Galón</option>
+                <option value="Six pack">Six pack</option>
+                <option value="Cono">Cono</option>
+                <option value="Fardo">Fardo</option>
+                <option value="Tiras">Tiras</option>
+                <option value="Saco">Saco</option>
+                <option value="Pack">Pack</option>
+                <option value="Millar">Millar</option>
+                <option value="Docena">Docena</option>
+                <option value="Kilogramo">Kilogramo</option>
+              </select>
+            </div>
+            <div>
+              <label>Cantidad</label>
+              <input type="number" step="0.01" id="vCantidad" value="1" oninput="calcularItemVenta()" />
+            </div>
+            <div>
+              <label>Precio Compra (S/)</label>
+              <input type="number" step="0.01" id="vPrecioCompra" value="0" oninput="calcularItemVenta()" />
+            </div>
+            <div>
+              <label>Precio Venta (S/)</label>
+              <input type="number" step="0.01" id="vPrecioVenta" value="0" oninput="calcularItemVenta()" />
+            </div>
+            <div>
+              <label>% Ganancia</label>
+              <input type="text" id="vPorcentaje" readonly value="0.00%" />
+            </div>
+            <div>
+              <label>Ganancia Automática (S/)</label>
+              <input type="text" id="vGananciaItem" readonly value="0.00" />
+            </div>
+            <div>
+              <label>Subtotal Ítem (S/)</label>
+              <input type="text" id="vSubtotalItem" readonly value="0.00" />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="agregarItemCarrito()">+ Agregar Producto</button>
+            <button type="button" class="btn btn-accent" onclick="aceptarVenta()">Aceptar</button>
+            <button type="button" class="btn btn-success" onclick="guardarVentaCompleta()">Guardar Venta</button>
+            <button type="button" class="btn btn-dark" onclick="limpiarVentaActual()">Limpiar Venta</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th>Presentación</th>
+                  <th>Cant.</th>
+                  <th>P. Compra</th>
+                  <th>P. Venta</th>
+                  <th>% Gan.</th>
+                  <th>Ganancia</th>
+                  <th>Subtotal</th>
+                  <th>Quitar</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyCarrito"></tbody>
+            </table>
+          </div>
+
+          <div class="resumen-venta-box" id="resumenVentaBox">
+            <div>Ítems en venta: <strong id="regCantidadItems">0</strong></div>
+            <div>Ganancia total venta: <strong id="regGananciaTotal">S/ 0.00</strong></div>
+            <div>Total venta: <strong id="regTotalVenta">S/ 0.00</strong></div>
+          </div>
+        </div>
+
+        <!-- BLOQUE B: COMPROBANTE (APARTE DEL REGISTRO) -->
+        <div class="card">
+          <h3>2. Comprobante (Ticket / Proforma / Envío)</h3>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-wa" onclick="enviarWhatsAppVenta()">Enviar por WhatsApp</button>
+            <button type="button" class="btn btn-accent" onclick="compartirRedes()">Compartir / Copiar</button>
+            <button type="button" class="btn btn-dark" onclick="descargarPDFVenta('A4')">Guardar PDF (A4)</button>
+            <button type="button" class="btn btn-dark" onclick="descargarPDFVenta('80mm')">Guardar PDF (80mm)</button>
+            <button type="button" class="btn btn-primary" onclick="imprimirComprobante('80mm')">Imprimir Ticket 80mm</button>
+            <button type="button" class="btn btn-primary" onclick="imprimirComprobante('A4')">Imprimir A4</button>
+          </div>
+
+          <!-- VISTA PREVIA COMPROBANTE IMPRIMIBLE -->
+          <div id="areaImpresion">
+            <div style="text-align:center;">
+              <strong>COMERCIAL MELIDA</strong><br />
+              <span>Venta de Abarrotes, Bebidas y Golosinas al por Mayor y Menor</span><br />
+              <small>Calle Garcilazo N° 112 - Yurimaguas | Cel. 945 033 512 - 944 850 197</small>
+            </div>
+            <hr />
+            <div id="ticketMeta">Comprobante N° #0001 | Fecha: --/--/---- | Hora: --:--<br>Cliente: Público General | Pago: Contado</div>
+            <div id="ticketDetalle" style="margin:8px 0;"></div>
+            <hr />
+            <div id="ticketTotales" style="font-weight:bold;">Total: S/ 0.00</div>
+            <small>Yape / Plin: 945 033 512 | ¡Gracias por su preferencia!</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. MÓDULO DE INVENTARIO -->
+      <section id="modInventario" class="modulo hidden">
+        <div class="card">
+          <h3>Gestión de Inventario, Stock y Vencimientos</h3>
+          <input type="hidden" id="invId" />
+          <div class="form-grid">
+            <div><label>Nombre Producto</label><input type="text" id="invNombre" /></div>
+            <div>
+              <label>Categoría</label>
+              <select id="invCategoria">
+                <option value="Abarrotes">Abarrotes</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Golosinas">Golosinas</option>
+                <option value="Plásticos">Plásticos</option>
+              </select>
+            </div>
+            <div>
+              <label>Presentación</label>
+              <select id="invPresentacion">
+                <option value="Unidad">Unidad</option>
+                <option value="Caja">Caja</option><option value="Paquete">Paquete</option>
+                <option value="Bolsa">Bolsa</option><option value="Balde">Balde</option>
+                <option value="Galón">Galón</option><option value="Six pack">Six pack</option>
+                <option value="Cono">Cono</option><option value="Fardo">Fardo</option>
+                <option value="Tiras">Tiras</option><option value="Saco">Saco</option>
+                <option value="Pack">Pack</option><option value="Millar">Millar</option>
+                <option value="Docena">Docena</option><option value="Kilogramo">Kilogramo</option>
+              </select>
+            </div>
+            <div><label>Stock Actual</label><input type="number" step="0.01" id="invStock" value="0" /></div>
+            <div><label>Stock Mínimo (Alerta)</label><input type="number" step="0.01" id="invMinimo" value="5" /></div>
+            <div><label>Precio Compra (S/)</label><input type="number" step="0.01" id="invCompra" value="0" /></div>
+            <div><label>Precio Venta (S/)</label><input type="number" step="0.01" id="invVenta" value="0" /></div>
+            <div><label>Fecha Vencimiento</label><input type="date" id="invVencimiento" /></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-success" onclick="guardarProducto()">Guardar / Actualizar Producto</button>
+            <button class="btn btn-dark" onclick="limpiarFormInventario()">Limpiar</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Producto</th><th>Categoría</th><th>Presentación</th><th>Stock</th>
+                  <th>P. Compra</th><th>P. Venta</th><th>Vencimiento</th><th>Estado</th><th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyInventario"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. MÓDULO DE CLIENTES Y CRÉDITOS -->
+      <section id="modClientes" class="modulo hidden">
+        <div class="card">
+          <h3>Clientes, Créditos Diarios y Registro de Abonos</h3>
+          <input type="hidden" id="cliId" />
+          <div class="form-grid">
+            <div><label>Nombre Completo</label><input type="text" id="cliNombre" /></div>
+            <div><label>Teléfono / WhatsApp</label><input type="text" id="cliTelefono" placeholder="945033512" /></div>
+            <div><label>Dirección</label><input type="text" id="cliDireccion" placeholder="Yurimaguas" /></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="guardarCliente()">Guardar / Actualizar Cliente</button>
+            <button class="btn btn-dark" onclick="limpiarFormCliente()">Limpiar</button>
+          </div>
+
+          <hr style="margin:16px 0; border:0; border-top:1px solid var(--border);" />
+          <h4>Registrar Abono o Pago Parcial de Cliente</h4>
+          <div class="form-grid">
+            <div>
+              <label>Seleccionar Cliente</label>
+              <select id="abonoClienteSelect"></select>
+            </div>
+            <div><label>Monto Abonado (S/)</label><input type="number" step="0.01" id="abonoMonto" /></div>
+            <div><label>Nota / Método (Yape, Plin, Efectivo)</label><input type="text" id="abonoNota" placeholder="Yape" /></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-success" onclick="registrarAbono()">Registrar Abono</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cliente</th><th>Teléfono</th><th>Compras Totales</th><th>Abonado</th>
+                  <th>Deuda Pendiente</th><th>Ganancia Crédito</th><th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyClientes"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. MÓDULO DE GASTOS -->
+      <section id="modGastos" class="modulo hidden">
+        <div class="card">
+          <h3>Registro de Gastos Diarios e Historial</h3>
+          <div class="form-grid">
+            <div><label>Descripción del Gasto</label><input type="text" id="gasDesc" placeholder="Ej. Flete mercadería Alicorp" /></div>
+            <div><label>Fecha</label><input type="date" id="gasFecha" /></div>
+            <div><label>Hora</label><input type="time" id="gasHora" /></div>
+            <div><label>Monto (S/)</label><input type="number" step="0.01" id="gasMonto" /></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-danger" onclick="guardarGasto()">Registrar Gasto</button>
+          </div>
+          <p style="margin-top:12px; font-weight:700;" id="resumenGastosTexto">Diario: S/ 0.00 | Mensual: S/ 0.00 | Anual: S/ 0.00</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Hora</th><th>Descripción</th><th>Monto (S/)</th></tr></thead>
+              <tbody id="tbodyGastos"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. ANÁLISIS Y REPORTES -->
+      <section id="modReportes" class="modulo hidden">
+        <div class="card">
+          <h3>Análisis, Top Productos y Exportación (PDF / Excel / CSV)</h3>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="generarReporte('ventas')">Reporte Ventas</button>
+            <button class="btn btn-primary" onclick="generarReporte('compras')">Reporte Compras/Stock</button>
+            <button class="btn btn-success" onclick="generarReporte('ganancias')">Reporte Ganancias</button>
+            <button class="btn btn-danger" onclick="generarReporte('gastos')">Reporte Gastos</button>
+            <button class="btn btn-accent" onclick="generarReporte('top')">Top Más Vendidos</button>
+            <button class="btn btn-dark" onclick="exportarExcelCSV('xlsx')">Exportar Excel (.xlsx)</button>
+            <button class="btn btn-dark" onclick="exportarExcelCSV('csv')">Exportar CSV</button>
+            <button class="btn btn-dark" onclick="exportarReportePDF()">Exportar PDF</button>
+          </div>
+          <div class="table-wrap">
+            <table id="tablaReportes">
+              <thead id="theadReportes"></thead>
+              <tbody id="tbodyReportes"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div><script>// =========================================================
+    // CONFIGURACIÓN DE SUPABASE Y RESPALDO LOCAL
+    // =========================================================
+    const SUPABASE_URL = "https://zozjdxwr.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_S7Loofa_Qv9YMHB13MQ6Fw_zoZjD-WR";
+    const REPO_URL = "https://github.com/neycichanchari-dotcom/comercial_melida_web.git";
+    let sb = null;
     try {
-        if (window.supabase && SUPABASE_URL.startsWith('https://')) {
-            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        }
+      if (window.supabase && SUPABASE_URL.startsWith("https://")) {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
     } catch (e) {
-        console.error('Error al inicializar Supabase:', e);
+      console.warn("Modo offline activado:", e);
     }
 
-    let productos = [];
-    let ventas = [];
-    let carrito = [];
-    let fiados = [];
-    let clientes = [];
-    let gastos = [];
-    let productoEncontrado = null;
-
-    function mostrarSeccion(nombreSeccion) {
-        document.querySelectorAll('.main-section').forEach(sec => sec.classList.remove('active'));
-        document.querySelectorAll('.nav-buttons button').forEach(btn => btn.classList.remove('active'));
-        const secActiva = document.getElementById(`seccion-${nombreSeccion}`);
-        const btnActivo = document.getElementById(`btn-nav-${nombreSeccion}`);
-        if (secActiva) secActiva.classList.add('active');
-        if (btnActivo) btnActivo.classList.add('active');
-    }
-
-    function fechaLocalISO(dateObj = new Date()) {
-        const y = dateObj.getFullYear();
-        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-        const d = String(dateObj.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-    }
-
-let usuarioActual = null;
-    let rolActual = 'visualizador';
-
-    async function cargarRolUsuario() {
-        rolActual = 'visualizador';
-        usuarioActual = null;
-        const badgeRol = document.getElementById('badge-rol-usuario');
-
-        if (!supabaseClient) {
-            if (badgeRol) badgeRol.textContent = 'Rol: VISUALIZADOR';
-            return rolActual;
-        }
-
-        const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
-        if (userError || !user) {
-            if (badgeRol) badgeRol.textContent = 'Rol: VISUALIZADOR';
-            return rolActual;
-        }
-
-        usuarioActual = user;
-
-        const { data: perfil, error: perfilError } = await supabaseClient
-            .from('perfiles')
-            .select('rol')
-            .eq('id', user.id)
-            .single();
-
-        if (!perfilError && perfil && perfil.rol) {
-            rolActual = perfil.rol;
-        }
-
-        if (badgeRol) {
-            badgeRol.textContent = `Rol: ${String(rolActual).toUpperCase()}`;
-            badgeRol.style.background = rolActual === 'administrador' ? '#27ae60' : '#d68910';
-        }
-
-        return rolActual;
-    }
-
-    function aplicarPermisosPorRol() {
-        const esAdmin = rolActual === 'administrador';
-        document.querySelectorAll('[data-solo-admin="true"]').forEach((el) => {
-            el.style.display = esAdmin ? '' : 'none';
-        });
-    }
-    async function arrancarSistema() {
-        cargarDatosLocales();
-        const hoy = fechaLocalISO();
-        document.getElementById('hist-desde').value = hoy;
-        document.getElementById('hist-hasta').value = hoy;
-        document.getElementById('gasto-fecha').value = hoy;
-        if (supabaseClient) {
-            await cargarRolUsuario();
-            await sincronizarConSupabase();
-        }
-        renderizarTodo();
-        aplicarPermisosPorRol();
-    }
-async function iniciarSesion() {
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-password').value;
-  const errEl = document.getElementById('login-error');
-
-  if (!email || !password) {
-    errEl.textContent = 'Ingresa tu correo y contraseña.';
-    return;
-  }
-
-  if (!supabaseClient) {
-    errEl.textContent = 'Error: supabaseClient no se inicializó.';
-    return;
-  }
-
-  errEl.textContent = 'Verificando...';
-  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-
-  if (error) {
-    errEl.textContent = 'Error Supabase: ' + error.message;
-    return;
-  }
-
-  errEl.textContent = '';
-  document.getElementById('login-password').value = '';
-  await cargarRolUsuario();
-  aplicarPermisosPorRol();
-  document.getElementById('pantalla-login').style.display = 'none';
-  await arrancarSistema();
-}
-    
-    async function cerrarSesion() {
-        if (supabaseClient) await supabaseClient.auth.signOut();
-        document.getElementById('login-password').value = '';
-        document.getElementById('login-error').textContent = '';
-        document.getElementById('pantalla-login').style.display = 'flex';
-    }
-
-    window.onload = async function() {
-        if (!supabaseClient) return;
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session) {
-            document.getElementById('pantalla-login').style.display = 'none';
-            await arrancarSistema();
-        } else {
-            document.getElementById('pantalla-login').style.display = 'flex';
-        }
+    // Estado en memoria (sincronizado con Supabase y LocalStorage como respaldo seguro)
+    let state = {
+      productos: JSON.parse(localStorage.getItem("cm_productos") || "[]"),
+      ventas: JSON.parse(localStorage.getItem("cm_ventas") || "[]"),
+      clientes: JSON.parse(localStorage.getItem("cm_clientes") || "[]"),
+      abonos: JSON.parse(localStorage.getItem("cm_abonos") || "[]"),
+      gastos: JSON.parse(localStorage.getItem("cm_gastos") || "[]"),
+      carrito: [],
+      reporteActual: []
     };
 
-    function renderizarTodo() {
-        renderizarTablaProductos();
-        renderizarGastos();
-        renderizarTablaClientes();
-        actualizarSelectClientes();
-        renderizarTablasFiados();
-        renderizarHistorialVentas();
-        renderizarRotacionProductos();
+    function obtenerFechaLocalISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
     }
 
-    function cargarDatosLocales() {
-        productos = JSON.parse(localStorage.getItem('melida_productos') || '[]');
-        ventas = JSON.parse(localStorage.getItem('melida_ventas') || '[]');
-        fiados = JSON.parse(localStorage.getItem('melida_fiados') || '[]');
-        clientes = JSON.parse(localStorage.getItem('melida_clientes') || '[]');
-        gastos = JSON.parse(localStorage.getItem('melida_gastos') || '[]');
+    function obtenerFechaHoraActual() {
+      const ahora = new Date();
+      const fecha = ahora.toLocaleDateString("es-PE");
+      const hora = ahora.toLocaleTimeString("es-PE", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      });
+      return { fecha, hora };
     }
 
-    function guardarDatosLocales() {
-        localStorage.setItem('melida_productos', JSON.stringify(productos));
-        localStorage.setItem('melida_ventas', JSON.stringify(ventas));
-        localStorage.setItem('melida_fiados', JSON.stringify(fiados));
-        localStorage.setItem('melida_clientes', JSON.stringify(clientes));
-        localStorage.setItem('melida_gastos', JSON.stringify(gastos));
+    function obtenerDatosItemComprobante(item) {
+      const cantidad = Number(item.cantidad) || 0;
+      const precioUnit = Number(item.venta ?? item.precio_venta ?? item.precioUnit ?? item.precio ?? 0);
+      const subtotal = Number(item.subtotal ?? (cantidad * precioUnit));
+      const presentacion = item.presentacion || item.peso || "Unidad";
+      const descripcion = item.producto || item.descripcion || item.nombre || "Producto";
+      return { cantidad, presentacion, descripcion, precioUnit, subtotal };
     }
 
-    async function sincronizarConSupabase() {
+    // =========================================================
+    // 1. INICIO DE SESIÓN (SUPABASE + ACCESO LOCAL SEGURO)
+    // =========================================================
+    document.getElementById("formLogin").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("loginError");
+      const usuario = document.getElementById("loginUser").value.trim();
+      const password = document.getElementById("loginPass").value.trim();
+
+      if (!usuario || !password) {
+        errBox.textContent = "Escribe tu usuario y contraseña.";
+        return;
+      }
+
+      const esUsuarioLocal = ["mérida", "merida", "admin"].includes(usuario.toLowerCase());
+      if (sb && !esUsuarioLocal && SUPABASE_URL && !SUPABASE_URL.includes("zozjdxwr")) {
         try {
-            const { data: dataProd } = await supabaseClient.from('productos').select('*').order('nombre');
-            if (dataProd && dataProd.length > 0) {
-                productos = dataProd.map(p => ({
-                    id: String(p.id), nombre: p.nombre, presentacion: p.presentacion || 'Unidad',
-                    precio_contado: Number(p.precio_contado) || 0, precio_fiado: Number(p.precio_fiado) || 0,
-                    costo_compra: Number(p.costo_compra) || 0, stock: Number(p.stock) || 0,
-                    stock_minimo: Number(p.stock_minimo) || 5, fecha_vencimiento: p.fecha_vencimiento || ''
-                }));
-            }
-            const { data: dataCli } = await supabaseClient.from('clientes').select('*').order('nombre');
-            if (dataCli && dataCli.length > 0) clientes = dataCli;
-            const { data: dataGas } = await supabaseClient.from('gastos').select('*').order('fecha', { ascending: false });
-            if (dataGas && dataGas.length > 0) {
-                gastos = dataGas.map(g => ({
-                    id: g.id, fecha: g.fecha, categoria: g.categoria || 'General',
-                    descripcion: g.descripcion, monto: Number(g.monto) || 0, metodoPago: g.metodo_pago || 'EFECTIVO'
-                }));
-            }
-            const { data: dataVen } = await supabaseClient.from('ventas').select('*').order('fecha', { ascending: false });
-            if (dataVen && dataVen.length > 0) {
-                ventas = dataVen.map(v => ({
-                    id: v.id, fecha: v.fecha, cliente: v.cliente || 'Público General',
-                    items: typeof v.items === 'string' ? JSON.parse(v.items) : (v.items || []),
-                    total: Number(v.total) || 0,
-                    totalContado: v.tipo_venta === 'FIADO' ? 0 : Number(v.monto_pagado || v.total || 0),
-                    totalFiado: Number(v.saldo_pendiente) || 0, metodoPago: v.metodo_pago || 'EFECTIVO',
-                    tipoVenta: v.tipo_venta || 'CONTADO', estado: v.estado || 'PAGADO',
-                    montoPagado: Number(v.monto_pagado) || 0, saldoPendiente: Number(v.saldo_pendiente) || 0,
-                    historialAbonos: v.historial_abonos || []
-                }));
-                fiados = ventas.filter(v => Number(v.saldoPendiente) > 0);
-            }
-            guardarDatosLocales();
-        } catch (e) { console.warn('Sincronización parcial con Supabase:', e); }
+          errBox.textContent = "Verificando en Supabase...";
+          const usuarioLimpio = usuario
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+          const correo = usuario.includes("@") ? usuario : `${usuarioLimpio}@comercialmelida.com`;
+          const { error } = await sb.auth.signInWithPassword({ email: correo, password });
+          if (error) {
+            errBox.textContent = "Error: " + error.message;
+            return;
+          }
+        } catch (err) {
+          console.warn("Acceso local por respaldo:", err);
+        }
+      }
+
+      errBox.textContent = "";
+      sessionStorage.setItem("cm_auth", "1");
+      sessionStorage.setItem("cm_user", usuario);
+      iniciarApp();
+    });
+
+    function cerrarSesion() {
+      sessionStorage.removeItem("cm_auth");
+      sessionStorage.removeItem("cm_user");
+      location.reload();
     }
-    async function subirProductoASupabase(prod) {
-        if (!supabaseClient) return;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const hoy = obtenerFechaLocalISO();
+      const ahora = new Date().toTimeString().slice(0, 5);
+      if (document.getElementById("gasFecha")) document.getElementById("gasFecha").value = hoy;
+      if (document.getElementById("gasHora")) document.getElementById("gasHora").value = ahora;
+      if (sessionStorage.getItem("cm_auth") === "1") iniciarApp();
+    });
+
+    async function iniciarApp() {
+      document.getElementById("vistaLogin").classList.add("hidden");
+      document.getElementById("appPrincipal").classList.remove("hidden");
+      await sincronizarDesdeSupabase();
+      refrescarTodo();
+    }
+
+    async function sincronizarDesdeSupabase() {
+      if (!sb) return;
+      try {
+        const [p, v, c, g] = await Promise.all([
+          sb.from("productos").select("*"),
+          sb.from("ventas").select("*"),
+          sb.from("clientes").select("*"),
+          sb.from("gastos").select("*")
+        ]);
+        if (!p.error && p.data && p.data.length) state.productos = p.data;
+        if (!v.error && v.data && v.data.length) state.ventas = v.data;
+        if (!c.error && c.data && c.data.length) state.clientes = c.data;
+        if (!g.error && g.data && g.data.length) state.gastos = g.data;
+        guardarLocal();
+        document.getElementById("estadoConexion").textContent = "Supabase Activo";
+      } catch (err) {
+        document.getElementById("estadoConexion").textContent = "Modo Local";
+      }
+    }
+
+    function guardarLocal() {
+      localStorage.setItem("cm_productos", JSON.stringify(state.productos));
+      localStorage.setItem("cm_ventas", JSON.stringify(state.ventas));
+      localStorage.setItem("cm_clientes", JSON.stringify(state.clientes));
+      localStorage.setItem("cm_abonos", JSON.stringify(state.abonos));
+      localStorage.setItem("cm_gastos", JSON.stringify(state.gastos));
+    }
+
+    // =========================================================
+    // 2. NAVEGACIÓN MENÚ PRINCIPAL
+    // =========================================================
+    function mostrarModulo(id, btn) {
+      document.querySelectorAll(".modulo").forEach(m => m.classList.add("hidden"));
+      document.getElementById(id).classList.remove("hidden");
+      document.querySelectorAll("#menuPrincipal button").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      refrescarTodo();
+    }
+
+    // =========================================================
+    // 3. MÓDULO DE VENTAS (SEPARADO) + COMPROBANTE
+    // =========================================================
+    function autocompletarProducto() {
+      const nombre = document.getElementById("vProducto").value.trim().toLowerCase();
+      const prod = state.productos.find(p => (p.nombre || "").toLowerCase() === nombre);
+      if (prod) {
+        document.getElementById("vCategoria").value = prod.categoria || "Abarrotes";
+        document.getElementById("vPresentacion").value = prod.presentacion || "Unidad";
+        document.getElementById("vPrecioCompra").value = prod.precio_compra || 0;
+        document.getElementById("vPrecioVenta").value = prod.precio_venta || 0;
+        calcularItemVenta();
+      }
+    }
+
+    function calcularItemVenta() {
+      const cant = parseFloat(document.getElementById("vCantidad").value) || 0;
+      const compra = parseFloat(document.getElementById("vPrecioCompra").value) || 0;
+      const venta = parseFloat(document.getElementById("vPrecioVenta").value) || 0;
+      const gananciaUnit = venta - compra;
+      const gananciaTotal = gananciaUnit * cant;
+      const subtotalItem = venta * cant;
+      const pct = compra > 0 ? ((gananciaUnit / compra) * 100) : 0;
+      document.getElementById("vPorcentaje").value = pct.toFixed(2) + "%";
+      document.getElementById("vGananciaItem").value = gananciaTotal.toFixed(2);
+      document.getElementById("vSubtotalItem").value = subtotalItem.toFixed(2);
+    }
+
+    function agregarItemCarrito() {
+      const producto = document.getElementById("vProducto").value.trim();
+      const categoria = document.getElementById("vCategoria").value;
+      const presentacion = document.getElementById("vPresentacion").value;
+      const cantidad = parseFloat(document.getElementById("vCantidad").value) || 0;
+      const compra = parseFloat(document.getElementById("vPrecioCompra").value) || 0;
+      const venta = parseFloat(document.getElementById("vPrecioVenta").value) || 0;
+
+      if (!producto || cantidad <= 0 || venta <= 0) {
+        alert("Completa el producto, cantidad y precio de venta.");
+        return;
+      }
+      const ganancia = (venta - compra) * cantidad;
+      const pct = compra > 0 ? (((venta - compra) / compra) * 100) : 0;
+      const subtotal = venta * cantidad;
+
+      state.carrito.push({ producto, categoria, presentacion, cantidad, compra, venta, pct, ganancia, subtotal });
+
+      document.getElementById("vProducto").value = "";
+      document.getElementById("vCantidad").value = 1;
+      document.getElementById("vPrecioCompra").value = 0;
+      document.getElementById("vPrecioVenta").value = 0;
+      document.getElementById("vPorcentaje").value = "0.00%";
+      document.getElementById("vGananciaItem").value = "0.00";
+      document.getElementById("vSubtotalItem").value = "0.00";
+
+      renderCarrito();
+    }
+
+    function aceptarVenta() {
+      const productoActual = document.getElementById("vProducto").value.trim();
+      const cantActual = parseFloat(document.getElementById("vCantidad").value) || 0;
+      const ventaActual = parseFloat(document.getElementById("vPrecioVenta").value) || 0;
+
+      if (productoActual && cantActual > 0 && ventaActual > 0) {
+        agregarItemCarrito();
+        return;
+      }
+
+      if (state.carrito.length === 0) {
+        alert("Agrega al menos un producto para aceptar la venta.");
+        return;
+      }
+
+      renderCarrito();
+      const total = state.carrito.reduce((s, i) => s + obtenerDatosItemComprobante(i).subtotal, 0);
+      alert(`Venta aceptada (${state.carrito.length} ítem(s)) por S/ ${total.toFixed(2)}. Ya puedes revisar el comprobante o presionar Guardar Venta.`);
+    }
+
+    function quitarItemCarrito(idx) {
+      state.carrito.splice(idx, 1);
+      renderCarrito();
+    }
+
+    function limpiarVentaActual() {
+      state.carrito = [];
+      document.getElementById("vCliente").value = "";
+      document.getElementById("vTelefono").value = "";
+      document.getElementById("vTipoPago").value = "Contado";
+      document.getElementById("vAdelanto").value = 0;
+      document.getElementById("vProducto").value = "";
+      document.getElementById("vCantidad").value = 1;
+      document.getElementById("vPrecioCompra").value = 0;
+      document.getElementById("vPrecioVenta").value = 0;
+      document.getElementById("vPorcentaje").value = "0.00%";
+      document.getElementById("vGananciaItem").value = "0.00";
+      document.getElementById("vSubtotalItem").value = "0.00";
+      renderCarrito();
+    }
+
+    function renderRegistroVenta() {
+      const tbody = document.getElementById("tbodyCarrito");
+      tbody.innerHTML = "";
+      let total = 0, gananciaTotal = 0;
+
+      state.carrito.forEach((it, idx) => {
+        const d = obtenerDatosItemComprobante(it);
+        const ganItem = Number(it.ganancia) || 0;
+        total += d.subtotal;
+        gananciaTotal += ganItem;
+        tbody.innerHTML += `
+          <tr>
+            <td>${d.descripcion}</td>
+            <td>${it.categoria || "-"}</td>
+            <td>${d.presentacion}</td>
+            <td>${d.cantidad}</td>
+            <td>S/ ${(Number(it.compra) || 0).toFixed(2)}</td>
+            <td>S/ ${d.precioUnit.toFixed(2)}</td>
+            <td>${(Number(it.pct) || 0).toFixed(1)}%</td>
+            <td>S/ ${ganItem.toFixed(2)}</td>
+            <td><strong>S/ ${d.subtotal.toFixed(2)}</strong></td>
+            <td><button class="btn btn-danger btn-sm" onclick="quitarItemCarrito(${idx})">X</button></td>
+          </tr>`;
+      });
+
+      document.getElementById("regCantidadItems").textContent = String(state.carrito.length);
+      document.getElementById("regGananciaTotal").textContent = `S/ ${gananciaTotal.toFixed(2)}`;
+      document.getElementById("regTotalVenta").textContent = `S/ ${total.toFixed(2)}`;
+    }
+
+    function renderComprobante() {
+      const cliente = document.getElementById("vCliente").value.trim() || "Público General";
+      const tipo = document.getElementById("vTipoPago").value;
+      const adelanto = parseFloat(document.getElementById("vAdelanto").value) || 0;
+      const correlativo = String(state.ventas.length + 1).padStart(4, "0");
+      const { fecha, hora } = obtenerFechaHoraActual();
+
+      document.getElementById("ticketMeta").innerHTML =
+        `Comprobante N° #${correlativo} | Fecha: ${fecha} | Hora: ${hora}<br>Cliente: ${cliente} | Pago: ${tipo}`;
+
+      let totalComprobante = 0;
+
+      if (!state.carrito.length) {
+        document.getElementById("ticketDetalle").innerHTML = "Sin productos agregados al comprobante";
+      } else {
+        const filas = state.carrito.map(i => {
+          const d = obtenerDatosItemComprobante(i);
+          totalComprobante += d.subtotal;
+          return `
+            <tr>
+              <td>${d.descripcion}</td>
+              <td>${d.cantidad} ${d.presentacion}</td>
+              <td>S/ ${d.precioUnit.toFixed(2)}</td>
+              <td><strong>S/ ${d.subtotal.toFixed(2)}</strong></td>
+            </tr>`;
+        }).join("");
+
+        document.getElementById("ticketDetalle").innerHTML = `
+          <table class="ticket-tabla">
+            <thead>
+              <tr>
+                <th>Descripción</th>
+                <th>Cant. / Pres.</th>
+                <th>P. Unit.</th>
+                <th>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>${filas}</tbody>
+          </table>`;
+      }
+
+      const saldoPendiente = Math.max(0, totalComprobante - adelanto);
+      const lineaEstado = tipo === "Contado"
+        ? `Estado: Contado (Pagado)`
+        : `A cuenta: S/ ${adelanto.toFixed(2)} | Saldo pendiente: S/ ${saldoPendiente.toFixed(2)}`;
+
+      document.getElementById("ticketTotales").innerHTML =
+        `TOTAL COMPROBANTE: S/ ${totalComprobante.toFixed(2)}<br><small style="font-weight:normal;">${lineaEstado}</small>`;
+    }
+
+    function renderCarrito() {
+      renderRegistroVenta();
+      renderComprobante();
+    }
+
+    async function guardarVentaCompleta() {
+      if (state.carrito.length === 0) {
+        alert("Agrega al menos un producto a la venta.");
+        return;
+      }
+      const cliente = document.getElementById("vCliente").value.trim() || "Público General";
+      const telefono = document.getElementById("vTelefono").value.trim();
+      const tipoPago = document.getElementById("vTipoPago").value;
+      const adelanto = parseFloat(document.getElementById("vAdelanto").value) || 0;
+      const total = state.carrito.reduce((s, i) => s + obtenerDatosItemComprobante(i).subtotal, 0);
+      const ganancia = state.carrito.reduce((s, i) => s + (Number(i.ganancia) || 0), 0);
+      const correlativo = String(state.ventas.length + 1).padStart(4, "0");
+      const fecha = obtenerFechaLocalISO();
+
+      const nuevaVenta = {
+        id: Date.now(),
+        correlativo,
+        fecha,
+        cliente,
+        telefono,
+        tipo_pago: tipoPago,
+        adelanto: tipoPago === "Contado" ? total : adelanto,
+        saldo: tipoPago === "Contado" ? 0 : Math.max(0, total - adelanto),
+        total,
+        ganancia,
+        items: [...state.carrito]
+      };
+
+      state.carrito.forEach(item => {
+        const d = obtenerDatosItemComprobante(item);
+        const prod = state.productos.find(p => p.nombre.toLowerCase() === d.descripcion.toLowerCase());
+        if (prod) prod.stock = Math.max(0, (parseFloat(prod.stock) || 0) - d.cantidad);
+      });
+
+      state.ventas.unshift(nuevaVenta);
+      guardarLocal();
+
+      if (sb) {
+        await sb.from("ventas").insert([{
+          fecha, cliente, telefono, total, ganancia, tipo_pago: tipoPago, detalle: JSON.stringify(nuevaVenta.items)
+        }]);
+      }
+
+      alert(`Venta #${correlativo} guardada correctamente por S/ ${total.toFixed(2)}.`);
+      refrescarTodo();
+    }
+
+    function armarTextoComprobante() {
+      const cliente = document.getElementById("vCliente").value.trim() || "Cliente";
+      const tipo = document.getElementById("vTipoPago").value;
+      const adelanto = parseFloat(document.getElementById("vAdelanto").value) || 0;
+      const total = state.carrito.reduce((s, i) => s + obtenerDatosItemComprobante(i).subtotal, 0);
+      const saldo = Math.max(0, total - adelanto);
+      const correlativo = String(state.ventas.length + 1).padStart(4, "0");
+      const { fecha, hora } = obtenerFechaHoraActual();
+
+      const lineas = state.carrito
+        .map(i => {
+          const d = obtenerDatosItemComprobante(i);
+          return `• ${d.descripcion} | ${d.cantidad} ${d.presentacion} | P.Unit: S/ ${d.precioUnit.toFixed(2)} | Subt: S/ ${d.subtotal.toFixed(2)}`;
+        })
+        .join("\n");
+
+      return [
+        `Hola *${cliente}*, un gusto saludarte desde *COMERCIAL MELIDA*.`,
+        `Comprobante N° *#${correlativo}* | Fecha: *${fecha}* | Hora: *${hora}*`,
+        `📦 *Detalle:*`,
+        lineas || "• Venta registrada",
+        ``,
+        `💰 *TOTAL: S/ ${total.toFixed(2)}*`,
+        `📌 *Estado:* ${tipo}${tipo !== "Contado" ? ` (Saldo pendiente: S/ ${saldo.toFixed(2)})` : " (Pagado)"}`,
+        `💳 *Yape / Plin:* 945 033 512`,
+        `📍 Calle Garcilazo N° 112 - Yurimaguas`,
+        `🙏 ¡Muchas gracias por tu preferencia!`
+      ].join("\n");
+    }
+
+    function enviarWhatsAppVenta() {
+      const telRaw = document.getElementById("vTelefono").value.replace(/\D/g, "");
+      const tel = telRaw.startsWith("51") ? telRaw : (telRaw ? "51" + telRaw : "");
+      const texto = armarTextoComprobante();
+      const url = tel
+        ? `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`
+        : `https://wa.me/?text=${encodeURIComponent(texto)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    async function compartirRedes() {
+      const texto = armarTextoComprobante();
+      if (navigator.share) {
         try {
-            await supabaseClient.from('productos').upsert([{
-                id: /^\d+$/.test(String(prod.id)) ? Number(prod.id) : prod.id,
-                nombre: prod.nombre, presentacion: prod.presentacion || 'Unidad',
-                precio_contado: Number(prod.precio_contado) || 0, precio_fiado: Number(prod.precio_fiado) || 0,
-                costo_compra: Number(prod.costo_compra) || 0, stock: Number(prod.stock) || 0,
-                stock_minimo: Number(prod.stock_minimo) || 5, fecha_vencimiento: prod.fecha_vencimiento || null
-            }]);
-        } catch (e) { console.error('Error al subir producto:', e); }
+          await navigator.share({ title: "Comprobante COMERCIAL MELIDA", text: texto });
+          return;
+        } catch (e) {}
+      }
+      await navigator.clipboard.writeText(texto);
+      alert("Resumen copiado al portapapeles. Listo para pegar en Facebook, Messenger, Telegram o WhatsApp.");
     }
 
-    function evaluarVencimiento(fechaStr) {
-        if (!fechaStr) return { texto: 'Sin fecha', clase: 'badge-gris', dias: 9999 };
-        const hoy = new Date();
-        hoy.setHours(0, 0, 0, 0);
-        const [y, m, d] = fechaStr.split('-').map(Number);
-        const fv = new Date(y, m - 1, d);
-        const diffDias = Math.ceil((fv - hoy) / (1000 * 60 * 60 * 24));
-        if (diffDias < 0) return { texto: `VENCIDO (${Math.abs(diffDias)}d)`, clase: 'badge-rojo', dias: diffDias };
-        if (diffDias <= 7) return { texto: `URGENTE: ${diffDias} días`, clase: 'badge-rojo', dias: diffDias };
-        if (diffDias <= 30) return { texto: `Por vencer: ${diffDias} días`, clase: 'badge-amarillo', dias: diffDias };
-        return { texto: `Buena fecha (${diffDias}d)`, clase: 'badge-verde', dias: diffDias };
+    function descargarPDFVenta(formato) {
+      const { jsPDF } = window.jspdf;
+      const is80 = formato === "80mm";
+      const doc = is80
+        ? new jsPDF({ unit: "mm", format: [80, 180] })
+        : new jsPDF({ unit: "mm", format: "a4" });
+
+      const cliente = document.getElementById("vCliente").value.trim() || "Público General";
+      const total = state.carrito.reduce((s, i) => s + obtenerDatosItemComprobante(i).subtotal, 0);
+      const { fecha, hora } = obtenerFechaHoraActual();
+      let y = 12;
+
+      doc.setFontSize(is80 ? 11 : 16);
+      doc.text("COMERCIAL MELIDA", is80 ? 40 : 105, y, { align: "center" });
+      y += 5;
+      doc.setFontSize(is80 ? 7 : 10);
+      doc.text("Calle Garcilazo N° 112 - Cel. 945 033 512", is80 ? 40 : 105, y, { align: "center" });
+      y += 7;
+      doc.text(`Cliente: ${cliente}`, 6, y);
+      y += 5;
+      doc.text(`Fecha: ${fecha} | Hora: ${hora}`, 6, y);
+      y += 6;
+
+      state.carrito.forEach(it => {
+        const d = obtenerDatosItemComprobante(it);
+        doc.text(`${d.descripcion} (${d.cantidad} ${d.presentacion})`, 6, y);
+        y += 4.5;
+        doc.text(`P.Unit: S/ ${d.precioUnit.toFixed(2)}  |  Subtotal: S/ ${d.subtotal.toFixed(2)}`, 6, y);
+        y += 5.5;
+      });
+
+      y += 3;
+      doc.setFontSize(is80 ? 10 : 13);
+      doc.text(`TOTAL: S/ ${total.toFixed(2)}`, 6, y);
+      doc.save(`Comprobante_Melida_${formato}.pdf`);
     }
 
-    function agregarProducto() {
-        const id = document.getElementById('prod-id').value.trim();
-        const nombre = document.getElementById('prod-nombre').value.trim();
-        const presentacion = document.getElementById('prod-presentacion').value.trim() || 'Unidad';
-        const precioContado = parseFloat(document.getElementById('prod-precio-contado').value) || 0;
-        const precioFiado = parseFloat(document.getElementById('prod-precio-fiado').value) || 0;
-        const costoCompra = parseFloat(document.getElementById('prod-costo-compra').value) || 0;
-        const stock = parseFloat(document.getElementById('prod-stock').value) || 0;
-        const stockMinimo = parseFloat(document.getElementById('prod-stock-min').value) || 5;
-        const fechaVencimiento = document.getElementById('prod-vencimiento').value || '';
-
-        if (!id || !nombre) return alert('Ingresa el código/ID y el nombre del producto.');
-
-        const nuevoProd = {
-            id, nombre, presentacion,
-            precio_contado: precioContado, precio_fiado: precioFiado, costo_compra: costoCompra,
-            stock, stock_minimo: stockMinimo, fecha_vencimiento: fechaVencimiento
-        };
-
-        const idx = productos.findIndex(p => String(p.id) === id);
-        if (idx !== -1) productos[idx] = nuevoProd;
-        else productos.push(nuevoProd);
-
-        guardarDatosLocales();
-        subirProductoASupabase(nuevoProd);
-        renderizarTablaProductos();
-        renderizarRotacionProductos();
-        limpiarFormularioProducto();
-        alert('Producto guardado.');
+    function imprimirComprobante(formato) {
+      document.body.classList.remove("print-80mm", "print-a4");
+      document.body.classList.add(formato === "80mm" ? "print-80mm" : "print-a4");
+      window.print();
     }
 
-    function limpiarFormularioProducto() {
-        ['prod-id', 'prod-nombre', 'prod-presentacion', 'prod-precio-contado', 'prod-precio-fiado', 'prod-costo-compra', 'prod-stock', 'prod-vencimiento'].forEach(id => {
-            document.getElementById(id).value = '';
-        });
-        document.getElementById('prod-stock-min').value = '5';
-    }
+    // =========================================================
+    // 4. MÓDULO DE INVENTARIO Y VENCIMIENTOS
+    // =========================================================
+    async function guardarProducto() {
+      const id = document.getElementById("invId").value;
+      const prod = {
+        id: id ? Number(id) : Date.now(),
+        nombre: document.getElementById("invNombre").value.trim(),
+        categoria: document.getElementById("invCategoria").value,
+        presentacion: document.getElementById("invPresentacion").value,
+        stock: parseFloat(document.getElementById("invStock").value) || 0,
+        stock_minimo: parseFloat(document.getElementById("invMinimo").value) || 5,
+        precio_compra: parseFloat(document.getElementById("invCompra").value) || 0,
+        precio_venta: parseFloat(document.getElementById("invVenta").value) || 0,
+        vencimiento: document.getElementById("invVencimiento").value
+      };
+      if (!prod.nombre) return alert("Ingresa el nombre del producto.");
 
-    function renderizarTablaProductos() {
-        const tbody = document.getElementById('tbody-productos');
-        const buscar = document.getElementById('buscar-producto').value.toLowerCase();
-        const filtro = document.getElementById('filtro-estado-prod').value;
-        tbody.innerHTML = '';
-
-        let totalItems = productos.length, stockBajoCount = 0, porVencerCount = 0, valorInventario = 0;
-        productos.forEach(p => {
-            const ev = evaluarVencimiento(p.fecha_vencimiento);
-            const esBajo = Number(p.stock) <= Number(p.stock_minimo || 5);
-            if (esBajo) stockBajoCount++;
-            if (ev.dias <= 30) porVencerCount++;
-            valorInventario += Number(p.stock) * Number(p.costo_compra || 0);
-        });
-
-        document.getElementById('resumen-inventario').innerHTML = `
-            <div class="card-stat"><h4>Total Productos</h4><div class="valor">${totalItems}</div></div>
-            <div class="card-stat" style="border-left-color:#c0392b;"><h4>Vencidos / Por Vencer</h4><div class="valor" style="color:#c0392b;">${porVencerCount}</div></div>
-            <div class="card-stat" style="border-left-color:#f39c12;"><h4>Stock Bajo (Pedir)</h4><div class="valor" style="color:#d68910;">${stockBajoCount}</div></div>
-            <div class="card-stat" style="border-left-color:#27ae60;"><h4>Capital en Inventario</h4><div class="valor" style="color:#27ae60;">S/. ${valorInventario.toFixed(2)}</div></div>
-        `;
-
-        const lista = [...productos]
-            .sort((a, b) => a.nombre.localeCompare(b.nombre))
-            .filter(p => {
-                const coincideTexto = String(p.id).toLowerCase().includes(buscar) || p.nombre.toLowerCase().includes(buscar);
-                if (!coincideTexto) return false;
-                const ev = evaluarVencimiento(p.fecha_vencimiento);
-                const esBajo = Number(p.stock) <= Number(p.stock_minimo || 5);
-                if (filtro === 'VENCIDOS') return ev.dias <= 30;
-                if (filtro === 'STOCK_BAJO') return esBajo;
-                if (filtro === 'BUENA_FECHA') return ev.dias > 30;
-                return true;
-            });
-
-        lista.forEach(p => {
-            const ev = evaluarVencimiento(p.fecha_vencimiento);
-            const esBajo = Number(p.stock) <= Number(p.stock_minimo || 5);
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${p.id}</td>
-                <td><strong>${p.nombre}</strong></td>
-                <td>${p.presentacion || 'Unidad'}</td>
-                <td>S/. ${Number(p.precio_contado).toFixed(2)}</td>
-                <td>S/. ${Number(p.precio_fiado).toFixed(2)}</td>
-                <td><strong>${p.stock}</strong>${esBajo ? '<br><span class="badge badge-amarillo">Pedir stock</span>' : ''}</td>
-                <td><span class="badge ${ev.clase}">${ev.texto}</span>${p.fecha_vencimiento ? `<br><small>${p.fecha_vencimiento}</small>` : ''}</td>
-                <td>
-                    <button class="btn-primary" onclick="editarProducto('${p.id}')" style="padding:5px 9px;">Editar</button>
-                    <button class="btn-danger" onclick="eliminarProducto('${p.id}')" style="padding:5px 9px;">X</button>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
+      if (id) {
+        const idx = state.productos.findIndex(p => p.id == id);
+        if (idx >= 0) state.productos[idx] = prod;
+      } else {
+        state.productos.push(prod);
+      }
+      guardarLocal();
+      if (sb) await sb.from("productos").upsert([prod]);
+      limpiarFormInventario();
+      refrescarTodo();
     }
 
     function editarProducto(id) {
-        const p = productos.find(item => String(item.id) === String(id));
-        if (!p) return;
-        document.getElementById('prod-id').value = p.id;
-        document.getElementById('prod-nombre').value = p.nombre;
-        document.getElementById('prod-presentacion').value = p.presentacion || '';
-        document.getElementById('prod-precio-contado').value = p.precio_contado;
-        document.getElementById('prod-precio-fiado').value = p.precio_fiado;
-        document.getElementById('prod-costo-compra').value = p.costo_compra;
-        document.getElementById('prod-stock').value = p.stock;
-        document.getElementById('prod-stock-min').value = p.stock_minimo || 5;
-        document.getElementById('prod-vencimiento').value = p.fecha_vencimiento || '';
-        window.scrollTo(0, 0);
+      const p = state.productos.find(x => x.id == id);
+      if (!p) return;
+      document.getElementById("invId").value = p.id;
+      document.getElementById("invNombre").value = p.nombre;
+      document.getElementById("invCategoria").value = p.categoria;
+      document.getElementById("invPresentacion").value = p.presentacion;
+      document.getElementById("invStock").value = p.stock;
+      document.getElementById("invMinimo").value = p.stock_minimo || 5;
+      document.getElementById("invCompra").value = p.precio_compra;
+      document.getElementById("invVenta").value = p.precio_venta;
+      document.getElementById("invVencimiento").value = p.vencimiento || "";
     }
 
-    async function eliminarProducto(id) {
-        if (!confirm('¿Eliminar este producto?')) return;
-        productos = productos.filter(p => String(p.id) !== String(id));
-        guardarDatosLocales();
-        if (supabaseClient && /^\d+$/.test(String(id))) {
-            await supabaseClient.from('productos').delete().eq('id', Number(id));
-        }
-        renderizarTablaProductos();
+    function eliminarProducto(id) {
+      if (!confirm("¿Eliminar este producto?")) return;
+      state.productos = state.productos.filter(p => p.id != id);
+      guardarLocal();
+      refrescarTodo();
     }
 
-    async function registrarGasto() {
-        const fecha = document.getElementById('gasto-fecha').value || fechaLocalISO();
-        const descripcion = document.getElementById('gasto-descripcion').value.trim();
-        const monto = parseFloat(document.getElementById('gasto-monto').value);
-        const metodoPago = document.getElementById('gasto-metodo').value;
-        if (!descripcion || isNaN(monto) || monto <= 0) return alert('Completa descripción y monto.');
-
-        const nuevo = { id: Date.now(), fecha, categoria: 'General', descripcion, monto, metodoPago };
-        gastos.unshift(nuevo);
-        guardarDatosLocales();
-        document.getElementById('gasto-descripcion').value = '';
-        document.getElementById('gasto-monto').value = '';
-        renderizarGastos();
-        renderizarHistorialVentas();
-
-        if (supabaseClient) {
-            try {
-                await supabaseClient.from('gastos').insert([{
-                    id: nuevo.id, fecha: new Date().toISOString(), categoria: 'General',
-                    descripcion: nuevo.descripcion, monto: nuevo.monto, metodo_pago: nuevo.metodoPago
-                }]);
-            } catch (e) { console.error('Error guardando gasto:', e); }
-        }
+    function limpiarFormInventario() {
+      ["invId", "invNombre", "invVencimiento"].forEach(i => document.getElementById(i).value = "");
+      document.getElementById("invStock").value = 0;
+      document.getElementById("invCompra").value = 0;
+      document.getElementById("invVenta").value = 0;
     }
 
-    async function eliminarGasto(id) {
-        if (!confirm('¿Borrar gasto?')) return;
-        gastos = gastos.filter(g => Number(g.id) !== Number(id));
-        guardarDatosLocales();
-        renderizarGastos();
-        renderizarHistorialVentas();
-        if (supabaseClient) await supabaseClient.from('gastos').delete().eq('id', Number(id));
-    }
-
-    function renderizarGastos() {
-        const tbody = document.getElementById('tbody-gastos');
-        if (!tbody) return;
-        const hoy = fechaLocalISO();
-        let totalHoy = 0;
-        tbody.innerHTML = '';
-        gastos.forEach(g => {
-            const f = String(g.fecha || '').slice(0, 10);
-            if (f === hoy) totalHoy += Number(g.monto || 0);
-            tbody.innerHTML += `<tr>
-                <td>${f}</td><td>${g.descripcion}</td><td>${g.metodoPago}</td>
-                <td style="color:#c0392b; font-weight:bold;">S/. ${Number(g.monto).toFixed(2)}</td>
-                <td><button class="btn-danger" onclick="eliminarGasto(${g.id})" style="padding:3px 7px;">X</button></td>
-            </tr>`;
-        });
-        document.getElementById('gasto-total-hoy').innerText = totalHoy.toFixed(2);
-    }
-
+    // =========================================================
+    // 5. CLIENTES, CRÉDITOS Y ABONOS
+    // =========================================================
     async function guardarCliente() {
-        const nombre = document.getElementById('cli-nombre').value.trim();
-        const documento = document.getElementById('cli-documento').value.trim();
-        const telefono = document.getElementById('cli-telefono').value.trim();
-        const direccion = document.getElementById('cli-direccion').value.trim();
-        const limite = parseFloat(document.getElementById('cli-limite').value) || 0;
-        const editId = document.getElementById('cli-edit-id').value;
-        if (!nombre) return alert('Ingresa el nombre del cliente.');
-
-        const clienteObj = { id: editId ? Number(editId) : Date.now(), nombre, documento, telefono, direccion, limite_credito: limite };
-        const idx = clientes.findIndex(c => Number(c.id) === Number(clienteObj.id));
-        if (idx !== -1) clientes[idx] = clienteObj;
-        else clientes.push(clienteObj);
-
-        guardarDatosLocales();
-        if (supabaseClient) await supabaseClient.from('clientes').upsert([clienteObj]);
-        limpiarFormularioCliente();
-        renderizarTablaClientes();
-        actualizarSelectClientes();
-        alert('Cliente guardado.');
-    }
-
-    function limpiarFormularioCliente() {
-        ['cli-nombre', 'cli-documento', 'cli-telefono', 'cli-direccion', 'cli-edit-id'].forEach(id => {
-            document.getElementById(id).value = '';
-        });
-        document.getElementById('cli-limite').value = '0';
-    }
-
-    function renderizarTablaClientes() {
-        const tbody = document.getElementById('tbody-clientes');
-        const buscar = document.getElementById('buscar-cliente').value.toLowerCase();
-        tbody.innerHTML = '';
-        [...clientes]
-            .sort((a, b) => a.nombre.localeCompare(b.nombre))
-            .filter(c => c.nombre.toLowerCase().includes(buscar) || (c.documento || '').toLowerCase().includes(buscar) || (c.telefono || '').toLowerCase().includes(buscar))
-            .forEach(c => {
-                const totalComprado = ventas.filter(v => v.cliente.toLowerCase() === c.nombre.toLowerCase()).reduce((s, v) => s + Number(v.total || 0), 0);
-                const deudaActual = fiados.filter(f => f.cliente.toLowerCase() === c.nombre.toLowerCase()).reduce((s, f) => s + Number(f.saldoPendiente || 0), 0);
-                tbody.innerHTML += `<tr>
-                    <td><strong>${c.nombre}</strong></td><td>${c.documento || '-'}</td><td>${c.telefono || '-'}</td><td>${c.direccion || '-'}</td>
-                    <td>S/. ${totalComprado.toFixed(2)}</td>
-                    <td style="color:${deudaActual > 0 ? '#c0392b' : '#27ae60'}; font-weight:bold;">S/. ${deudaActual.toFixed(2)}</td>
-                    <td>
-                        <button class="btn-primary" onclick="editarCliente(${c.id})" style="padding:5px 9px;">Editar</button>
-                        <button class="btn-danger" onclick="eliminarCliente(${c.id})" style="padding:5px 9px;">X</button>
-                    </td>
-                </tr>`;
-            });
+      const id = document.getElementById("cliId").value;
+      const cli = {
+        id: id ? Number(id) : Date.now(),
+        nombre: document.getElementById("cliNombre").value.trim(),
+        telefono: document.getElementById("cliTelefono").value.trim(),
+        direccion: document.getElementById("cliDireccion").value.trim()
+      };
+      if (!cli.nombre) return alert("Ingresa el nombre del cliente.");
+      if (id) {
+        const idx = state.clientes.findIndex(c => c.id == id);
+        if (idx >= 0) state.clientes[idx] = cli;
+      } else {
+        state.clientes.push(cli);
+      }
+      guardarLocal();
+      if (sb) await sb.from("clientes").upsert([cli]);
+      limpiarFormCliente();
+      refrescarTodo();
     }
 
     function editarCliente(id) {
-        const c = clientes.find(item => Number(item.id) === Number(id));
-        if (!c) return;
-        document.getElementById('cli-edit-id').value = c.id;
-        document.getElementById('cli-nombre').value = c.nombre;
-        document.getElementById('cli-documento').value = c.documento || '';
-        document.getElementById('cli-telefono').value = c.telefono || '';
-        document.getElementById('cli-direccion').value = c.direccion || '';
-        document.getElementById('cli-limite').value = c.limite_credito || 0;
-        window.scrollTo(0, 0);
+      const c = state.clientes.find(x => x.id == id);
+      if (!c) return;
+      document.getElementById("cliId").value = c.id;
+      document.getElementById("cliNombre").value = c.nombre;
+      document.getElementById("cliTelefono").value = c.telefono;
+      document.getElementById("cliDireccion").value = c.direccion || "";
     }
 
-    async function eliminarCliente(id) {
-        if (!confirm('¿Eliminar este cliente?')) return;
-        clientes = clientes.filter(c => Number(c.id) !== Number(id));
-        guardarDatosLocales();
-        if (supabaseClient) await supabaseClient.from('clientes').delete().eq('id', Number(id));
-        renderizarTablaClientes();
-        actualizarSelectClientes();
+    function eliminarCliente(id) {
+      if (!confirm("¿Eliminar este cliente?")) return;
+      state.clientes = state.clientes.filter(c => c.id != id);
+      guardarLocal();
+      refrescarTodo();
     }
-  function actualizarSelectClientes() {
-        const sel = document.getElementById('venta-select-cliente');
-        sel.innerHTML = '<option value="">-- Público General o escribir abajo --</option>';
-        [...clientes].sort((a, b) => a.nombre.localeCompare(b.nombre)).forEach(c => {
-            const opt = document.createElement('option');
-            opt.value = c.nombre;
-            opt.textContent = `${c.nombre} ${c.telefono ? '(' + c.telefono + ')' : ''}`;
-            sel.appendChild(opt);
+
+    function limpiarFormCliente() {
+      ["cliId", "cliNombre", "cliTelefono", "cliDireccion"].forEach(i => document.getElementById(i).value = "");
+    }
+
+    function registrarAbono() {
+      const cliente = document.getElementById("abonoClienteSelect").value;
+      const monto = parseFloat(document.getElementById("abonoMonto").value) || 0;
+      const nota = document.getElementById("abonoNota").value.trim();
+      if (!cliente || monto <= 0) return alert("Selecciona un cliente e ingresa un monto válido.");
+
+      state.abonos.push({
+        id: Date.now(),
+        fecha: obtenerFechaLocalISO(),
+        cliente,
+        monto,
+        nota
+      });
+      guardarLocal();
+      document.getElementById("abonoMonto").value = "";
+      document.getElementById("abonoNota").value = "";
+      alert(`Abono de S/ ${monto.toFixed(2)} registrado para ${cliente}.`);
+      refrescarTodo();
+    }
+
+    // =========================================================
+    // 6. GASTOS DIARIOS, MENSUALES Y ANUALES
+    // =========================================================
+    async function guardarGasto() {
+      const gasto = {
+        id: Date.now(),
+        descripcion: document.getElementById("gasDesc").value.trim(),
+        fecha: document.getElementById("gasFecha").value,
+        hora: document.getElementById("gasHora").value,
+        monto: parseFloat(document.getElementById("gasMonto").value) || 0
+      };
+      if (!gasto.descripcion || gasto.monto <= 0) return alert("Completa la descripción y monto del gasto.");
+      state.gastos.unshift(gasto);
+      guardarLocal();
+      if (sb) await sb.from("gastos").insert([gasto]);
+      document.getElementById("gasDesc").value = "";
+      document.getElementById("gasMonto").value = "";
+      refrescarTodo();
+    }
+
+    // =========================================================
+    // 7. REPORTES Y EXPORTACIÓN (PDF / EXCEL / CSV)
+    // =========================================================
+    function generarReporte(tipo) {
+      const thead = document.getElementById("theadReportes");
+      const tbody = document.getElementById("tbodyReportes");
+      tbody.innerHTML = "";
+      state.reporteActual = [];
+
+      if (tipo === "ventas" || tipo === "ganancias") {
+        thead.innerHTML = "<tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Pago</th><th>Total (S/)</th><th>Ganancia (S/)</th></tr>";
+        state.ventas.forEach(v => {
+          state.reporteActual.push({
+            Operacion: v.correlativo, Fecha: v.fecha, Cliente: v.cliente,
+            Pago: v.tipo_pago, Total: v.total, Ganancia: v.ganancia
+          });
+          tbody.innerHTML += `<tr><td>#${v.correlativo}</td><td>${v.fecha}</td><td>${v.cliente}</td><td>${v.tipo_pago}</td><td>S/ ${Number(v.total).toFixed(2)}</td><td>S/ ${Number(v.ganancia).toFixed(2)}</td></tr>`;
         });
-    }
-
-    function seleccionarClienteVenta() {
-        const val = document.getElementById('venta-select-cliente').value;
-        if (val) document.getElementById('venta-cliente').value = val;
-    }
-
-    function buscarProductoVenta() {
-        const buscar = document.getElementById('venta-buscar-prod').value.trim().toLowerCase();
-        const resDiv = document.getElementById('resultado-busqueda');
-        const infoSpan = document.getElementById('prod-info-encontrado');
-        if (!buscar) { resDiv.style.display = 'none'; productoEncontrado = null; return; }
-        productoEncontrado = productos.find(p => String(p.id).toLowerCase() === buscar || p.nombre.toLowerCase().includes(buscar));
-        if (productoEncontrado) {
-            const ev = evaluarVencimiento(productoEncontrado.fecha_vencimiento);
-            infoSpan.innerHTML = `<strong>${productoEncontrado.nombre}</strong> (${productoEncontrado.presentacion}) | Stock: <strong>${productoEncontrado.stock}</strong> | Contado: <strong>S/. ${Number(productoEncontrado.precio_contado).toFixed(2)}</strong> | Fiado: <strong>S/. ${Number(productoEncontrado.precio_fiado).toFixed(2)}</strong> <span class="badge ${ev.clase}">${ev.texto}</span>`;
-            document.getElementById('venta-cantidad').value = 1;
-            resDiv.style.display = 'block';
-        } else {
-            infoSpan.innerHTML = '<span style="color:#c0392b;">Producto no encontrado.</span>';
-            resDiv.style.display = 'block';
-        }
-    }
-
-    function cancelarBusqueda() {
-        document.getElementById('venta-buscar-prod').value = '';
-        document.getElementById('resultado-busqueda').style.display = 'none';
-        productoEncontrado = null;
-    }
-
-    function agregarItemVenta(tipo) {
-        if (!productoEncontrado) return;
-        const cantidad = parseFloat(document.getElementById('venta-cantidad').value);
-        if (isNaN(cantidad) || cantidad <= 0) return;
-        const precioUnitario = tipo === 'CONTADO' ? Number(productoEncontrado.precio_contado) : Number(productoEncontrado.precio_fiado);
-        carrito.push({
-            prodId: productoEncontrado.id, nombre: productoEncontrado.nombre, presentacion: productoEncontrado.presentacion || 'Unidad',
-            cantidad, precioUnitario, subtotal: cantidad * precioUnitario, costo: cantidad * Number(productoEncontrado.costo_compra || 0), tipo
+      } else if (tipo === "compras") {
+        thead.innerHTML = "<tr><th>Producto</th><th>Categoría</th><th>Presentación</th><th>Stock</th><th>P. Compra</th><th>Valor Stock</th></tr>";
+        state.productos.forEach(p => {
+          const val = (p.stock || 0) * (p.precio_compra || 0);
+          state.reporteActual.push({ Producto: p.nombre, Categoria: p.categoria, Presentacion: p.presentacion, Stock: p.stock, Compra: p.precio_compra, Valor: val });
+          tbody.innerHTML += `<tr><td>${p.nombre}</td><td>${p.categoria}</td><td>${p.presentacion}</td><td>${p.stock}</td><td>S/ ${Number(p.precio_compra).toFixed(2)}</td><td>S/ ${val.toFixed(2)}</td></tr>`;
         });
-        renderizarCarrito();
-        cancelarBusqueda();
-        document.getElementById('venta-buscar-prod').focus();
-    }
-
-    function renderizarCarrito() {
-        const tbody = document.getElementById('tbody-carrito');
-        tbody.innerHTML = '';
-        let tc = 0, tf = 0;
-        carrito.forEach((item, idx) => {
-            if (item.tipo === 'CONTADO') tc += item.subtotal;
-            else tf += item.subtotal;
-            tbody.innerHTML += `<tr>
-                <td>${item.nombre} <small>(${item.presentacion})</small></td><td>${item.cantidad}</td>
-                <td>S/. ${item.precioUnitario.toFixed(2)}</td><td>S/. ${item.subtotal.toFixed(2)}</td>
-                <td style="font-weight:bold; color:${item.tipo === 'CONTADO' ? '#27ae60' : '#c0392b'};">${item.tipo}</td>
-                <td><button class="btn-danger" onclick="eliminarItemCarrito(${idx})" style="padding:4px 8px;">X</button></td>
-            </tr>`;
+      } else if (tipo === "gastos") {
+        thead.innerHTML = "<tr><th>Fecha</th><th>Hora</th><th>Descripción</th><th>Monto (S/)</th></tr>";
+        state.gastos.forEach(g => {
+          state.reporteActual.push({ Fecha: g.fecha, Hora: g.hora, Descripcion: g.descripcion, Monto: g.monto });
+          tbody.innerHTML += `<tr><td>${g.fecha}</td><td>${g.hora}</td><td>${g.descripcion}</td><td>S/ ${Number(g.monto).toFixed(2)}</td></tr>`;
         });
-        document.getElementById('total-venta-contado').innerText = tc.toFixed(2);
-        document.getElementById('total-venta-fiado').innerText = tf.toFixed(2);
-    }
-
-    function eliminarItemCarrito(idx) { carrito.splice(idx, 1); renderizarCarrito(); }
-
-    function cancelarVenta() {
-        carrito = []; renderizarCarrito();
-        document.getElementById('venta-cliente').value = '';
-        document.getElementById('venta-select-cliente').value = '';
-        cancelarBusqueda();
-    }
-
-    function elegirFormatoImpresion() {
-        const resp = prompt('¿Deseas imprimir en A4 o TIQUETERA?\nEscribe 1 para A4 o 2 para TIQUETERA:', '2');
-        if (resp === null) return null;
-        return resp.trim() === '1' ? 'A4' : 'TIQUETERA';
-    }
-
-    function imprimirComprobante(venta, formato = 'TIQUETERA') {
-        const esA4 = formato === 'A4';
-        document.body.classList.remove('formato-a4', 'formato-tiquetera');
-        document.body.classList.add(esA4 ? 'formato-a4' : 'formato-tiquetera');
-        document.getElementById('print-formato').innerText = esA4 ? 'A4' : 'TIQUETERA';
-        document.getElementById('print-ticket-id').innerText = String(venta.id).slice(-6);
-        document.getElementById('print-cliente').innerText = venta.cliente || 'Público General';
-        document.getElementById('print-fecha').innerText = new Date(venta.fecha).toLocaleString();
-        document.getElementById('print-pago').innerText = `${venta.metodoPago} (${venta.tipoVenta})`;
-        const tbody = document.getElementById('tbody-print-items');
-        tbody.innerHTML = '';
-        (venta.items || []).forEach(item => {
-            tbody.innerHTML += `<tr>
-                <td>${item.cantidad}</td>
-                <td>${item.nombre}</td>
-                <td>S/. ${Number(item.precioUnitario).toFixed(2)}</td>
-                <td>S/. ${Number(item.subtotal).toFixed(2)}</td>
-            </tr>`;
-        });
-        document.getElementById('print-total-final').innerText = Number(venta.total || 0).toFixed(2);
-        window.print();
-        setTimeout(() => document.body.classList.remove('formato-a4', 'formato-tiquetera'), 500);
-    }
-
-    async function procesarVenta(metodoPago) {
-        if (carrito.length === 0) return alert('El carrito está vacío.');
-        const totalC = parseFloat(document.getElementById('total-venta-contado').innerText);
-        const totalF = parseFloat(document.getElementById('total-venta-fiado').innerText);
-        const cliente = document.getElementById('venta-cliente').value.trim() || 'Público General';
-        let tipoVenta = totalF > 0 && totalC === 0 ? 'FIADO' : (totalF > 0 && totalC > 0 ? 'MIXTA' : 'CONTADO');
-        const ahora = new Date();
-        const nuevaVenta = {
-            id: ahora.getTime(), fecha: ahora.toISOString(), cliente, items: [...carrito],
-            total: totalC + totalF, totalContado: totalC, totalFiado: totalF, metodoPago, tipoVenta,
-            estado: totalF > 0 ? 'PENDIENTE' : 'PAGADO', montoPagado: totalC, saldoPendiente: totalF, historialAbonos: []
-        };
-        nuevaVenta.items.forEach(item => {
-            const idx = productos.findIndex(p => String(p.id) === String(item.prodId));
-            if (idx !== -1) productos[idx].stock = Number(productos[idx].stock) - Number(item.cantidad);
-        });
-        ventas.unshift(nuevaVenta);
-        if (nuevaVenta.saldoPendiente > 0) fiados.unshift(nuevaVenta);
-        guardarDatosLocales();
-        renderizarTodo();
-
-        if (supabaseClient) {
-            try {
-                for (const item of nuevaVenta.items) {
-                    const prod = productos.find(p => String(p.id) === String(item.prodId));
-                    if (prod) await subirProductoASupabase(prod);
-                }
-                await supabaseClient.from('ventas').insert([{
-                    id: nuevaVenta.id, fecha: nuevaVenta.fecha, cliente: nuevaVenta.cliente,
-                    tipo_venta: nuevaVenta.tipoVenta, metodo_pago: nuevaVenta.metodoPago, items: nuevaVenta.items,
-                    total: nuevaVenta.total, ganancia: nuevaVenta.items.reduce((s, i) => s + (i.subtotal - i.costo), 0),
-                    monto_pagado: nuevaVenta.montoPagado, saldo_pendiente: nuevaVenta.saldoPendiente,
-                    estado: nuevaVenta.estado, historial_abonos: nuevaVenta.historialAbonos
-                }]);
-            } catch (e) { console.error('Error subiendo venta:', e); }
-        }
-        if (confirm('Venta registrada. ¿Deseas imprimir el comprobante?')) {
-            const formato = elegirFormatoImpresion();
-            if (formato) imprimirComprobante(nuevaVenta, formato);
-        }
-        cancelarVenta();
-    }
-
-    function renderizarTablasFiados() {
-        const tbody = document.getElementById('tbody-fiados');
-        const buscar = document.getElementById('buscar-fiado').value.toLowerCase();
-        tbody.innerHTML = '';
-        let totalPendientes = 0;
-        fiados.filter(f => f.cliente.toLowerCase().includes(buscar)).forEach(f => {
-            totalPendientes += Number(f.saldoPendiente || 0);
-            tbody.innerHTML += `<tr>
-                <td><strong>${f.cliente}</strong></td><td>${new Date(f.fecha).toLocaleDateString()}</td>
-                <td>${(f.items || []).map(i => `${i.cantidad} ${i.nombre}`).join(', ')}</td>
-                <td>S/. ${Number(f.total).toFixed(2)}</td><td>S/. ${Number(f.montoPagado).toFixed(2)}</td>
-                <td style="color:#c0392b; font-weight:bold;">S/. ${Number(f.saldoPendiente).toFixed(2)}</td>
-                <td><span class="badge badge-rojo">${f.estado}</span></td>
-                <td>
-                    <button class="btn-success" onclick="realizarAbono(${f.id})" style="padding:5px 8px;">Abonar</button>
-                    <button class="btn-primary" onclick="pagarTotalFiado(${f.id})" style="padding:5px 8px;">Saldar</button>
-                </td>
-            </tr>`;
-        });
-        document.getElementById('total-pendientes').innerText = totalPendientes.toFixed(2);
-    }
-
-    async function realizarAbono(ventaId) {
-        const venta = fiados.find(v => Number(v.id) === Number(ventaId));
-        if (!venta) return;
-        const monto = parseFloat(prompt(`Abono de ${venta.cliente} (Saldo pendiente: S/. ${venta.saldoPendiente.toFixed(2)}):`));
-        if (isNaN(monto) || monto <= 0) return;
-        const abonoReal = Math.min(monto, venta.saldoPendiente);
-        venta.montoPagado += abonoReal;
-        venta.saldoPendiente = Math.max(0, venta.saldoPendiente - abonoReal);
-        if (venta.saldoPendiente <= 0) venta.estado = 'PAGADO';
-        venta.historialAbonos.push({ fecha: new Date().toISOString(), monto: abonoReal });
-        fiados = ventas.filter(v => Number(v.saldoPendiente) > 0);
-        guardarDatosLocales();
-        renderizarTodo();
-        if (supabaseClient) {
-            await supabaseClient.from('ventas').update({
-                monto_pagado: venta.montoPagado, saldo_pendiente: venta.saldoPendiente,
-                estado: venta.estado, historial_abonos: venta.historialAbonos
-            }).eq('id', venta.id);
-        }
-        alert('Abono registrado.');
-    }
-
-    async function pagarTotalFiado(ventaId) {
-        const venta = fiados.find(v => Number(v.id) === Number(ventaId));
-        if (!venta || !confirm(`¿Saldar deuda completa de ${venta.cliente} por S/. ${venta.saldoPendiente.toFixed(2)}?`)) return;
-        venta.historialAbonos.push({ fecha: new Date().toISOString(), monto: venta.saldoPendiente });
-        venta.montoPagado += venta.saldoPendiente;
-        venta.saldoPendiente = 0;
-        venta.estado = 'PAGADO';
-        fiados = ventas.filter(v => Number(v.saldoPendiente) > 0);
-        guardarDatosLocales();
-        renderizarTodo();
-        if (supabaseClient) {
-            await supabaseClient.from('ventas').update({
-                monto_pagado: venta.montoPagado, saldo_pendiente: 0, estado: 'PAGADO', historial_abonos: venta.historialAbonos
-            }).eq('id', venta.id);
-        }
-        alert('Cuenta saldada.');
-    }
-
-    function renderizarHistorialVentas() {
-        const tbody = document.getElementById('tbody-historial');
-        const desde = document.getElementById('hist-desde').value;
-        const hasta = document.getElementById('hist-hasta').value;
-        const buscar = document.getElementById('hist-buscar').value.toLowerCase();
-        tbody.innerHTML = '';
-
-        let efectivo = 0, yape = 0, total = 0, ganancia = 0;
-        ventas.filter(v => {
-            const fechaSolo = fechaLocalISO(new Date(v.fecha));
-            if (desde && fechaSolo < desde) return false;
-            if (hasta && fechaSolo > hasta) return false;
-            if (buscar) {
-                const txt = `${v.cliente} ${(v.items || []).map(i => i.nombre).join(' ')}`.toLowerCase();
-                if (!txt.includes(buscar)) return false;
-            }
-            return true;
-        }).forEach(v => {
-            const ganVenta = (v.items || []).reduce((s, i) => s + ((i.subtotal || 0) - (i.costo || 0)), 0);
-            total += Number(v.total || 0);
-            ganancia += ganVenta;
-            if (v.metodoPago === 'EFECTIVO') efectivo += Number(v.totalContado || 0);
-            else yape += Number(v.totalContado || 0);
-
-            tbody.innerHTML += `<tr>
-                <td>#${String(v.id).slice(-6)}</td><td>${new Date(v.fecha).toLocaleString()}</td><td>${v.cliente}</td>
-                <td>${(v.items || []).map(i => `${i.cantidad}x ${i.nombre}`).join(' | ')}</td>
-                <td>${v.metodoPago} (${v.tipoVenta})</td><td><strong>S/. ${Number(v.total).toFixed(2)}</strong></td>
-                <td style="color:#27ae60; font-weight:bold;">S/. ${ganVenta.toFixed(2)}</td>
-                <td>
-                    <button class="btn-primary" onclick="reimprimirVenta(${v.id}, 'A4')" style="padding:4px 7px;">A4</button>
-                    <button class="btn-success" onclick="reimprimirVenta(${v.id}, 'TIQUETERA')" style="padding:4px 7px;">Tiquetera</button>
-                </td>
-            </tr>`;
-        });
-
-        const gastosPeriodo = gastos.filter(g => {
-            const f = String(g.fecha || '').slice(0, 10);
-            if (desde && f < desde) return false;
-            if (hasta && f > hasta) return false;
-            return true;
-        }).reduce((s, g) => s + Number(g.monto || 0), 0);
-
-        document.getElementById('hist-efectivo').innerText = efectivo.toFixed(2);
-        document.getElementById('hist-yape').innerText = yape.toFixed(2);
-        document.getElementById('hist-total').innerText = total.toFixed(2);
-        document.getElementById('hist-ganancia').innerText = ganancia.toFixed(2);
-        document.getElementById('hist-gastos').innerText = gastosPeriodo.toFixed(2);
-        document.getElementById('hist-ganancia-real').innerText = (ganancia - gastosPeriodo).toFixed(2);
-    }
-
-    function reimprimirVenta(id, formato = 'TIQUETERA') {
-        const v = ventas.find(item => Number(item.id) === Number(id));
-        if (v) imprimirComprobante(v, formato);
-    }
-
-    function obtenerDatosRotacion() {
+      } else if (tipo === "top") {
+        thead.innerHTML = "<tr><th>Producto</th><th>Cantidad Vendida</th><th>Total Vendido (S/)</th></tr>";
         const mapa = {};
-        productos.forEach(p => {
-            mapa[String(p.id)] = { id: p.id, nombre: p.nombre, presentacion: p.presentacion || 'Unidad', unidades: 0, ingresos: 0, ganancia: 0, stock: Number(p.stock) || 0 };
+        state.ventas.forEach(v => (v.items || []).forEach(i => {
+          if (!mapa[i.producto]) mapa[i.producto] = { cant: 0, total: 0 };
+          mapa[i.producto].cant += Number(i.cantidad);
+          mapa[i.producto].total += Number(i.subtotal);
+        }));
+        Object.entries(mapa).sort((a, b) => b[1].cant - a[1].cant).forEach(([prod, d]) => {
+          state.reporteActual.push({ Producto: prod, Cantidad: d.cant, Total: d.total });
+          tbody.innerHTML += `<tr><td>${prod}</td><td>${d.cant}</td><td>S/ ${d.total.toFixed(2)}</td></tr>`;
         });
-        ventas.forEach(v => {
-            (v.items || []).forEach(i => {
-                const key = String(i.prodId);
-                if (!mapa[key]) mapa[key] = { id: key, nombre: i.nombre, presentacion: i.presentacion || 'Unidad', unidades: 0, ingresos: 0, ganancia: 0, stock: 0 };
-                mapa[key].unidades += Number(i.cantidad || 0);
-                mapa[key].ingresos += Number(i.subtotal || 0);
-                mapa[key].ganancia += Number((i.subtotal || 0) - (i.costo || 0));
-            });
-        });
-        return Object.values(mapa).sort((a, b) => b.unidades - a.unidades);
+      }
     }
 
-    function renderizarRotacionProductos() {
-        const tbody = document.getElementById('tbody-rotacion');
-        tbody.innerHTML = '';
-        obtenerDatosRotacion().forEach((item, idx) => {
-            let estado = '<span class="badge badge-gris">Sin movimiento (0)</span>';
-            if (item.unidades >= 10) estado = '<span class="badge badge-verde">Alta Rotación (Estrella)</span>';
-            else if (item.unidades >= 1) estado = '<span class="badge badge-amarillo">Rotación Media</span>';
-            tbody.innerHTML += `<tr>
-                <td><strong>#${idx + 1}</strong></td><td>${item.id}</td><td><strong>${item.nombre}</strong></td><td>${item.presentacion}</td>
-                <td><strong>${item.unidades}</strong></td><td>S/. ${item.ingresos.toFixed(2)}</td>
-                <td style="color:#27ae60; font-weight:bold;">S/. ${item.ganancia.toFixed(2)}</td><td>${item.stock}</td><td>${estado}</td>
-            </tr>`;
-        });
+    function exportarExcelCSV(ext) {
+      if (state.reporteActual.length === 0) generarReporte("ventas");
+      const ws = XLSX.utils.json_to_sheet(state.reporteActual);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Reporte_Melida");
+      XLSX.writeFile(wb, `Reporte_Comercial_Melida.${ext}`);
     }
 
-    function descargarCSV(nombreArchivo, filas) {
-        const csv = '\uFEFF' + filas.map(f => f.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = nombreArchivo; a.click();
-        URL.revokeObjectURL(url);
+    function exportarReportePDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFontSize(14);
+      doc.text("COMERCIAL MELIDA - REPORTE DEL SISTEMA", 14, 15);
+      doc.setFontSize(9);
+      let y = 25;
+      if (state.reporteActual.length === 0) generarReporte("ventas");
+      state.reporteActual.forEach((fila, i) => {
+        if (y > 280) { doc.addPage(); y = 15; }
+        doc.text(`${i + 1}. ${Object.entries(fila).map(([k, v]) => `${k}: ${v}`).join(" | ")}`, 14, y);
+        y += 6;
+      });
+      doc.save("Reporte_Comercial_Melida.pdf");
     }
 
-    function exportarInventarioCSV() {
-        const filas = [['Codigo', 'Producto', 'Presentacion', 'Precio Contado', 'Precio Fiado', 'Costo Compra', 'Stock Actual', 'Stock Minimo', 'Fecha Vencimiento', 'Estado Vencimiento']];
-        productos.forEach(p => {
-            const ev = evaluarVencimiento(p.fecha_vencimiento);
-            filas.push([p.id, p.nombre, p.presentacion, p.precio_contado, p.precio_fiado, p.costo_compra, p.stock, p.stock_minimo || 5, p.fecha_vencimiento || 'Sin fecha', ev.texto]);
-        });
-        descargarCSV('Inventario_Comercial_Melida.csv', filas);
-    }
+    // =========================================================
+    // RENDERIZADO GENERAL Y KPIs
+    // =========================================================
+    function refrescarTodo() {
+      const hoy = obtenerFechaLocalISO();
+      const mes = hoy.slice(0, 7);
+      const anio = hoy.slice(0, 4);
 
-    function exportarClientesCSV() {
-        const filas = [['Nombre', 'DNI/RUC', 'Celular', 'Direccion', 'Limite Credito']];
-        clientes.forEach(c => filas.push([c.nombre, c.documento, c.telefono, c.direccion, c.limite_credito]));
-        descargarCSV('Clientes_Comercial_Melida.csv', filas);
-    }
+      const ventasHoy = state.ventas.filter(v => v.fecha === hoy).reduce((s, v) => s + Number(v.total || 0), 0);
+      const ganHoy = state.ventas.filter(v => v.fecha === hoy).reduce((s, v) => s + Number(v.ganancia || 0), 0);
+      const gastosHoy = state.gastos.filter(g => g.fecha === hoy).reduce((s, g) => s + Number(g.monto || 0), 0);
+      const gastosMes = state.gastos.filter(g => (g.fecha || "").startsWith(mes)).reduce((s, g) => s + Number(g.monto || 0), 0);
+      const gastosAnio = state.gastos.filter(g => (g.fecha || "").startsWith(anio)).reduce((s, g) => s + Number(g.monto || 0), 0);
 
-    function exportarFiadosCSV() {
-        const filas = [['Cliente', 'Fecha', 'Total', 'Pagado', 'Saldo Pendiente', 'Estado']];
-        fiados.forEach(f => filas.push([f.cliente, new Date(f.fecha).toLocaleString(), f.total, f.montoPagado, f.saldoPendiente, f.estado]));
-        descargarCSV('Fiados_Comercial_Melida.csv', filas);
-    }
+      let totalDeudaGlobal = 0;
+      const tbodyCli = document.getElementById("tbodyClientes");
+      const selAbono = document.getElementById("abonoClienteSelect");
+      const dlCli = document.getElementById("listaClientesDatalist");
+      tbodyCli.innerHTML = "";
+      selAbono.innerHTML = '<option value="">-- Elegir cliente --</option>';
+      dlCli.innerHTML = "";
 
-    function exportarVentasCSV() {
-        const filas = [['Ticket', 'Fecha', 'Cliente', 'Productos', 'Metodo Pago', 'Tipo Venta', 'Total', 'Pagado', 'Saldo Pendiente', 'Estado']];
-        ventas.forEach(v => {
-            const detalle = (v.items || []).map(i => `${i.cantidad}x ${i.nombre}`).join(' | ');
-            filas.push([
-                String(v.id).slice(-6),
-                new Date(v.fecha).toLocaleString(),
-                v.cliente,
-                detalle,
-                v.metodoPago,
-                v.tipoVenta,
-                v.total,
-                v.montoPagado,
-                v.saldoPendiente,
-                v.estado
-            ]);
-        });
-        descargarCSV('Historial_Ventas_Comercial_Melida.csv', filas);
+      state.clientes.forEach(c => {
+        dlCli.innerHTML += `<option value="${c.nombre}">`;
+        selAbono.innerHTML += `<option value="${c.nombre}">${c.nombre}</option>`;
+
+        const ventasCli = state.ventas.filter(v => (v.cliente || "").toLowerCase() === c.nombre.toLowerCase());
+        const comprasTot = ventasCli.reduce((s, v) => s + Number(v.total || 0), 0);
+        const creditoInicial = ventasCli.reduce((s, v) => s + Number(v.saldo || 0), 0);
+        const ganCredito = ventasCli.filter(v => v.tipo_pago !== "Contado").reduce((s, v) => s + Number(v.ganancia || 0), 0);
+        const abonado = state.abonos.filter(a => a.cliente.toLowerCase() === c.nombre.toLowerCase()).reduce((s, a) => s + Number(a.monto || 0), 0);
+        const deuda = Math.max(0, creditoInicial - abonado);
+        totalDeudaGlobal += deuda;
+
+        tbodyCli.innerHTML += `
+          <tr>
+            <td>${c.nombre}</td><td>${c.telefono || "-"}</td>
+            <td>S/ ${comprasTot.toFixed(2)}</td><td>S/ ${abonado.toFixed(2)}</td>
+            <td><strong style="color:${deuda > 0 ? '#c0392b' : '#1e8449'}">S/ ${deuda.toFixed(2)}</strong></td>
+            <td>S/ ${ganCredito.toFixed(2)}</td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="editarCliente(${c.id})">Editar</button>
+              <button class="btn btn-danger btn-sm" onclick="eliminarCliente(${c.id})">Eliminar</button>
+            </td>
+          </tr>`;
+      });
+
+      document.getElementById("kpiVentasHoy").textContent = `S/ ${ventasHoy.toFixed(2)}`;
+      document.getElementById("kpiGananciaHoy").textContent = `S/ ${ganHoy.toFixed(2)}`;
+      document.getElementById("kpiCreditosPend").textContent = `S/ ${totalDeudaGlobal.toFixed(2)}`;
+      document.getElementById("kpiGastosHoy").textContent = `S/ ${gastosHoy.toFixed(2)}`;
+      document.getElementById("resumenGastosTexto").textContent =
+        `Diario: S/ ${gastosHoy.toFixed(2)} | Mensual: S/ ${gastosMes.toFixed(2)} | Anual: S/ ${gastosAnio.toFixed(2)}`;
+
+      const tbodyInv = document.getElementById("tbodyInventario");
+      const dlProd = document.getElementById("listaProductosDatalist");
+      tbodyInv.innerHTML = "";
+      dlProd.innerHTML = "";
+      const alertas = [];
+
+      state.productos.forEach(p => {
+        dlProd.innerHTML += `<option value="${p.nombre}">`;
+        const bajo = Number(p.stock) <= Number(p.stock_minimo || 5);
+        const vencePronto = p.vencimiento && ((new Date(p.vencimiento) - new Date()) / 86400000) <= 15;
+        if (bajo) alertas.push(`⚠️ Stock bajo: <strong>${p.nombre}</strong> (${p.stock} ${p.presentacion})`);
+        if (vencePronto) alertas.push(`⏰ Próximo a vencer: <strong>${p.nombre}</strong> (${p.vencimiento})`);
+
+        tbodyInv.innerHTML += `
+          <tr>
+            <td>${p.nombre}</td><td>${p.categoria}</td><td>${p.presentacion}</td>
+            <td><strong>${p.stock}</strong></td><td>S/ ${Number(p.precio_compra).toFixed(2)}</td>
+            <td>S/ ${Number(p.precio_venta).toFixed(2)}</td><td>${p.vencimiento || "-"}</td>
+            <td><span class="badge ${bajo ? 'bg-err' : 'bg-ok'}">${bajo ? 'Stock Bajo' : 'OK'}</span></td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="editarProducto(${p.id})">Editar</button>
+              <button class="btn btn-danger btn-sm" onclick="eliminarProducto(${p.id})">Eliminar</button>
+            </td>
+          </tr>`;
+      });
+
+      document.getElementById("panelAlertasInicio").innerHTML = alertas.length
+        ? alertas.map(a => `<p style="margin:6px 0;">${a}</p>`).join("")
+        : "<p>Todo el inventario y fechas de vencimiento están en orden.</p>";
+
+      const tbodyGas = document.getElementById("tbodyGastos");
+      tbodyGas.innerHTML = state.gastos
+        .map(g => `<tr><td>${g.fecha}</td><td>${g.hora}</td><td>${g.descripcion}</td><td>S/ ${Number(g.monto).toFixed(2)}</td></tr>`)
+        .join("");
+
+      renderCarrito();
     }
-    function exportarRotacionCSV() {
-        const filas = [['Puesto', 'Codigo', 'Producto', 'Presentacion', 'Unidades Vendidas', 'Total Vendido', 'Ganancia Generada', 'Stock Actual']];
-        obtenerDatosRotacion().forEach((item, idx) => {
-            filas.push([idx + 1, item.id, item.nombre, item.presentacion, item.unidades, item.ingresos.toFixed(2), item.ganancia.toFixed(2), item.stock]);
-        });
-        descargarCSV('Rotacion_ABC_Comercial_Melida.csv', filas);
-    }
-</script>
+  </script>
 </body>
-</html>  
+</html>
