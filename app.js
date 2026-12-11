@@ -33,6 +33,30 @@ function formatoNumero(valor) {
   return num.toFixed(2);
 }
 
+// Calcula ganancia exacta por ítem: Subtotal de venta - Costo total del ítem
+function calcularGananciaItem(cantidad, costoUnitarioItem, precioUnitarioItem) {
+  const cant = parseFloat(cantidad) || 0;
+  const costo = parseFloat(costoUnitarioItem) || 0;
+  const precio = parseFloat(precioUnitarioItem) || 0;
+  const subtotal = cant * precio;
+  const costoTotal = cant * costo;
+  return Number((subtotal - costoTotal).toFixed(2));
+}
+
+// Obtiene la ganancia de una venta sumando sus ítems si existen, o usando v.ganancia
+function obtenerGananciaVenta(v) {
+  if (Array.isArray(v.items) && v.items.length > 0) {
+    const sumaItems = v.items.reduce((acc, item) => {
+      if (typeof item.ganancia === "number" && !Number.isNaN(item.ganancia)) {
+        return acc + item.ganancia;
+      }
+      return acc + calcularGananciaItem(item.cantidad, item.costoUnitario, item.precioUnitario);
+    }, 0);
+    return Number(sumaItems.toFixed(2));
+  }
+  return Number((parseFloat(v.ganancia) || 0).toFixed(2));
+}
+
 function obtenerFechaHoraActual() {
   const ahora = new Date();
   const fecha = ahora.toLocaleDateString("es-PE");
@@ -43,7 +67,6 @@ function obtenerFechaHoraActual() {
   return { fecha, hora, iso: `${yyyy}-${mm}-${dd}` };
 }
 
-// Convierte fechas tipo "2026-12-05" o "11/12/2026" a "YYYY-MM-DD" para ordenar y filtrar sin errores
 function normalizarFechaISO(raw) {
   if (!raw) return "";
   const str = String(raw).trim().split("T")[0].split(" ")[0];
@@ -478,8 +501,8 @@ function recalcularPreviewVenta() {
   }
 
   const descStock = cant * factor;
-  const subtotal = cant * precio;
-  const ganancia = (precio - costo) * cant;
+  const subtotal = Number((cant * precio).toFixed(2));
+  const ganancia = calcularGananciaItem(cant, costo, precio);
 
   if ($("stock-descuento-calc")) {
     $("stock-descuento-calc").textContent = descStock.toFixed(2);
@@ -515,8 +538,8 @@ function agregarItemCarrito() {
   }
 
   const descuentoStock = cant * factor;
-  const subtotal = cant * precio;
-  const ganancia = (precio - costo) * cant;
+  const subtotal = Number((cant * precio).toFixed(2));
+  const ganancia = calcularGananciaItem(cant, costo, precio);
 
   state.carritoVenta.push({
     productoId: prod.id,
@@ -524,6 +547,7 @@ function agregarItemCarrito() {
     modo: state.modoVenta,
     presentacion: pres,
     cantidad: cant,
+    costoUnitario: costo,
     precioUnitario: precio,
     subtotal,
     ganancia,
@@ -555,23 +579,26 @@ function renderizarCarritoYBoleta() {
 
   if (tbodyCarrito) {
     tbodyCarrito.innerHTML = state.carritoVenta.length
-      ? state.carritoVenta.map((item, idx) => `
-        <tr>
-          <td>${item.descripcion}</td>
-          <td>${item.modo} / ${item.presentacion}</td>
-          <td>${formatoNumero(item.cantidad)}</td>
-          <td>${formatoMoneda(item.precioUnitario)}</td>
-          <td>${formatoMoneda(item.subtotal)}</td>
-          <td>${formatoMoneda(item.ganancia)}</td>
-          <td>${formatoNumero(item.descuentoStock)}</td>
-          <td><button type="button" class="btn btn-danger" onclick="eliminarItemCarrito(${idx})">X</button></td>
-        </tr>
-      `).join("")
+      ? state.carritoVenta.map((item, idx) => {
+          const ganItem = calcularGananciaItem(item.cantidad, item.costoUnitario, item.precioUnitario);
+          return `
+            <tr>
+              <td>${item.descripcion}</td>
+              <td>${item.modo} / ${item.presentacion}</td>
+              <td>${formatoNumero(item.cantidad)}</td>
+              <td>${formatoMoneda(item.precioUnitario)}</td>
+              <td>${formatoMoneda(item.subtotal)}</td>
+              <td>${formatoMoneda(ganItem)}</td>
+              <td>${formatoNumero(item.descuentoStock)}</td>
+              <td><button type="button" class="btn btn-danger" onclick="eliminarItemCarrito(${idx})">X</button></td>
+            </tr>
+          `;
+        }).join("")
       : `<tr><td colspan="8">Sin ítems agregados.</td></tr>`;
   }
 
   let total = 0;
-  state.carritoVenta.forEach((i) => { total += i.subtotal; });
+  state.carritoVenta.forEach((i) => { total += parseFloat(i.subtotal) || 0; });
 
   if (tbodyBoleta) {
     tbodyBoleta.innerHTML = state.carritoVenta.length
@@ -604,10 +631,16 @@ async function guardarVenta() {
   const clienteObj = state.clientes.find((c) => String(c.id) === String(clienteVal));
   const nombreCliente = clienteObj ? clienteObj.nombre : "Público General";
 
-  const total = state.carritoVenta.reduce((acc, i) => acc + i.subtotal, 0);
-  const gananciaTotal = state.carritoVenta.reduce((acc, i) => acc + i.ganancia, 0);
+  const itemsNormalizados = state.carritoVenta.map((i) => {
+    const sub = Number(((parseFloat(i.cantidad) || 0) * (parseFloat(i.precioUnitario) || 0)).toFixed(2));
+    const gan = calcularGananciaItem(i.cantidad, i.costoUnitario, i.precioUnitario);
+    return { ...i, subtotal: sub, ganancia: gan };
+  });
 
-  for (const item of state.carritoVenta) {
+  const total = Number(itemsNormalizados.reduce((acc, i) => acc + (parseFloat(i.subtotal) || 0), 0).toFixed(2));
+  const gananciaTotal = Number(itemsNormalizados.reduce((acc, i) => acc + (parseFloat(i.ganancia) || 0), 0).toFixed(2));
+
+  for (const item of itemsNormalizados) {
     const prod = state.productos.find((p) => p.id === item.productoId);
     if (prod) {
       prod.stock = Math.max(0, (parseFloat(prod.stock) || 0) - item.descuentoStock);
@@ -643,7 +676,7 @@ async function guardarVenta() {
     condicion,
     total,
     ganancia: gananciaTotal,
-    items: [...state.carritoVenta]
+    items: itemsNormalizados
   };
 
   if (sb && navigator.onLine) {
@@ -974,7 +1007,7 @@ function renderizarGastosYResumen() {
   const gastosHoy = state.gastos.filter((g) => normalizarFechaISO(g.fecha) === iso);
 
   const totalVentas = ventasHoy.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-  const totalGanancia = ventasHoy.reduce((a, b) => a + (parseFloat(b.ganancia) || 0), 0);
+  const totalGanancia = ventasHoy.reduce((a, b) => a + obtenerGananciaVenta(b), 0);
   const totalCreditos = state.clientes.reduce((a, b) => a + (parseFloat(b.deuda_total) || 0), 0);
   const totalGastos = gastosHoy.reduce((a, b) => a + (parseFloat(b.monto) || 0), 0);
 
@@ -1009,7 +1042,7 @@ const NOMBRES_MESES = [
 function filtrarPorRangoYMes(lista) {
   const desde = ($("rep-fecha-desde")?.value || "").trim();
   const hasta = ($("rep-fecha-hasta")?.value || "").trim();
-  const mesSel = ($("rep-mes-filtro")?.value || "").trim(); // "YYYY-MM"
+  const mesSel = ($("rep-mes-filtro")?.value || "").trim();
 
   return lista.filter((item) => {
     const iso = normalizarFechaISO(item.fecha);
@@ -1046,7 +1079,7 @@ function obtenerDatosReporte(tipo) {
         porDia[iso] = { fechaTexto: formatoFechaMostrar(v), ventas: 0, ganancia: 0, cantBoletas: 0 };
       }
       porDia[iso].ventas += parseFloat(v.total) || 0;
-      porDia[iso].ganancia += parseFloat(v.ganancia) || 0;
+      porDia[iso].ganancia += obtenerGananciaVenta(v);
       porDia[iso].cantBoletas += 1;
     });
 
@@ -1079,7 +1112,7 @@ function obtenerDatosReporte(tipo) {
         porMes[ym] = { etiqueta: y ? `${nombreMes} ${y}` : ym, ventas: 0, ganancia: 0 };
       }
       porMes[ym].ventas += parseFloat(v.total) || 0;
-      porMes[ym].ganancia += parseFloat(v.ganancia) || 0;
+      porMes[ym].ganancia += obtenerGananciaVenta(v);
     });
 
     const mesesOrdenados = Object.keys(porMes).sort();
@@ -1108,7 +1141,7 @@ function obtenerDatosReporte(tipo) {
       const ym = `2027-${mm}`;
       const ventasMes = state.ventas.filter((v) => normalizarFechaISO(v.fecha).startsWith(ym));
       const vTot = ventasMes.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-      const gTot = ventasMes.reduce((a, b) => a + (parseFloat(b.ganancia) || 0), 0);
+      const gTot = ventasMes.reduce((a, b) => a + obtenerGananciaVenta(b), 0);
       sumVentas2027 += vTot;
       sumGan2027 += gTot;
       return [`${nombreMes} 2027`, formatoMoneda(vTot), formatoMoneda(gTot)];
@@ -1127,7 +1160,7 @@ function obtenerDatosReporte(tipo) {
     let sumGan = 0;
     const rows = ventasFiltradas.map((v) => {
       const vt = parseFloat(v.total) || 0;
-      const gt = parseFloat(v.ganancia) || 0;
+      const gt = obtenerGananciaVenta(v);
       sumVentas += vt;
       sumGan += gt;
       return [
@@ -1425,7 +1458,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("form-gasto")?.addEventListener("submit", guardarGasto);
 
-  // Eventos de Reportes
   $("btn-rep-ventas")?.addEventListener("click", () => renderizarReporte("ventas"));
   $("btn-rep-ganancias")?.addEventListener("click", () => renderizarReporte("ganancias"));
   $("btn-rep-ganancia-dia")?.addEventListener("click", () => renderizarReporte("ganancia-dia"));
