@@ -8,6 +8,40 @@
   <!-- Estilos separados -->
   <link rel="stylesheet" href="styles.css" />
 
+  <!-- Ajuste continuo para tiquetera sin cortes -->
+  <style>
+    #boleta-imprimible.modo-ticket {
+      max-width: 80mm;
+      width: 100%;
+      margin: 0 auto;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    body.ticket-mode-activo #boleta-imprimible,
+    body.ticket-mode-activo #boleta-imprimible * {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    @media print {
+      body.ticket-mode-activo {
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+      }
+      body.ticket-mode-activo #boleta-imprimible.modo-ticket {
+        width: 80mm !important;
+        max-width: 80mm !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+    }
+  </style>
+
   <!-- Librerías para Supabase, PDF y Excel -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -547,6 +581,7 @@
             <button type="button" id="btn-rep-ganancia-2027" class="btn btn-outline">Ganancia Año 2027 (Ene–Dic)</button>
             <button type="button" id="btn-rep-gastos" class="btn btn-outline">Reporte Gastos</button>
             <button type="button" id="btn-rep-top" class="btn btn-outline">Top Más Vendidos</button>
+            <button type="button" id="btn-rep-ganancia-cliente" class="btn btn-outline">Ganancia por Cliente (Detalle)</button>
           </div>
 
           <div class="form-grid" style="margin-bottom:14px;">
@@ -592,3 +627,4 @@
   <script src="app.js"></script>
 </body>
 </html>
+

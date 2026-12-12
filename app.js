@@ -18,6 +18,7 @@ const state = {
   clientes: [],
   ventas: [],
   gastos: [],
+  movimientosCredito: [],
   carritoVenta: [],
   ultimaBoleta: null,
   reporteActual: "ventas"
@@ -33,30 +34,6 @@ function formatoNumero(valor) {
   return num.toFixed(2);
 }
 
-// Calcula ganancia exacta por ítem: Subtotal de venta - Costo total del ítem
-function calcularGananciaItem(cantidad, costoUnitarioItem, precioUnitarioItem) {
-  const cant = parseFloat(cantidad) || 0;
-  const costo = parseFloat(costoUnitarioItem) || 0;
-  const precio = parseFloat(precioUnitarioItem) || 0;
-  const subtotal = cant * precio;
-  const costoTotal = cant * costo;
-  return Number((subtotal - costoTotal).toFixed(2));
-}
-
-// Obtiene la ganancia de una venta sumando sus ítems si existen, o usando v.ganancia
-function obtenerGananciaVenta(v) {
-  if (Array.isArray(v.items) && v.items.length > 0) {
-    const sumaItems = v.items.reduce((acc, item) => {
-      if (typeof item.ganancia === "number" && !Number.isNaN(item.ganancia)) {
-        return acc + item.ganancia;
-      }
-      return acc + calcularGananciaItem(item.cantidad, item.costoUnitario, item.precioUnitario);
-    }, 0);
-    return Number(sumaItems.toFixed(2));
-  }
-  return Number((parseFloat(v.ganancia) || 0).toFixed(2));
-}
-
 function obtenerFechaHoraActual() {
   const ahora = new Date();
   const fecha = ahora.toLocaleDateString("es-PE");
@@ -67,6 +44,7 @@ function obtenerFechaHoraActual() {
   return { fecha, hora, iso: `${yyyy}-${mm}-${dd}` };
 }
 
+// Convierte fechas tipo "2026-12-05" o "11/12/2026" a "YYYY-MM-DD" para ordenar y filtrar sin errores
 function normalizarFechaISO(raw) {
   if (!raw) return "";
   const str = String(raw).trim().split("T")[0].split(" ")[0];
@@ -102,6 +80,7 @@ function cargarDatosLocales() {
     state.clientes = JSON.parse(localStorage.getItem("cm_clientes") || "[]");
     state.ventas = JSON.parse(localStorage.getItem("cm_ventas") || "[]");
     state.gastos = JSON.parse(localStorage.getItem("cm_gastos") || "[]");
+    state.movimientosCredito = JSON.parse(localStorage.getItem("cm_mov_credito") || "[]");
   } catch (e) {
     console.warn("Error leyendo almacenamiento local:", e);
   }
@@ -112,6 +91,7 @@ function guardarDatosLocales() {
   localStorage.setItem("cm_clientes", JSON.stringify(state.clientes));
   localStorage.setItem("cm_ventas", JSON.stringify(state.ventas));
   localStorage.setItem("cm_gastos", JSON.stringify(state.gastos));
+  localStorage.setItem("cm_mov_credito", JSON.stringify(state.movimientosCredito));
 }
 
 async function sincronizarDesdeSupabase() {
@@ -501,8 +481,8 @@ function recalcularPreviewVenta() {
   }
 
   const descStock = cant * factor;
-  const subtotal = Number((cant * precio).toFixed(2));
-  const ganancia = calcularGananciaItem(cant, costo, precio);
+  const subtotal = cant * precio;
+  const ganancia = (precio - costo) * cant;
 
   if ($("stock-descuento-calc")) {
     $("stock-descuento-calc").textContent = descStock.toFixed(2);
@@ -538,8 +518,8 @@ function agregarItemCarrito() {
   }
 
   const descuentoStock = cant * factor;
-  const subtotal = Number((cant * precio).toFixed(2));
-  const ganancia = calcularGananciaItem(cant, costo, precio);
+  const subtotal = cant * precio;
+  const ganancia = (precio - costo) * cant;
 
   state.carritoVenta.push({
     productoId: prod.id,
@@ -547,7 +527,6 @@ function agregarItemCarrito() {
     modo: state.modoVenta,
     presentacion: pres,
     cantidad: cant,
-    costoUnitario: costo,
     precioUnitario: precio,
     subtotal,
     ganancia,
@@ -579,26 +558,23 @@ function renderizarCarritoYBoleta() {
 
   if (tbodyCarrito) {
     tbodyCarrito.innerHTML = state.carritoVenta.length
-      ? state.carritoVenta.map((item, idx) => {
-          const ganItem = calcularGananciaItem(item.cantidad, item.costoUnitario, item.precioUnitario);
-          return `
-            <tr>
-              <td>${item.descripcion}</td>
-              <td>${item.modo} / ${item.presentacion}</td>
-              <td>${formatoNumero(item.cantidad)}</td>
-              <td>${formatoMoneda(item.precioUnitario)}</td>
-              <td>${formatoMoneda(item.subtotal)}</td>
-              <td>${formatoMoneda(ganItem)}</td>
-              <td>${formatoNumero(item.descuentoStock)}</td>
-              <td><button type="button" class="btn btn-danger" onclick="eliminarItemCarrito(${idx})">X</button></td>
-            </tr>
-          `;
-        }).join("")
+      ? state.carritoVenta.map((item, idx) => `
+        <tr>
+          <td>${item.descripcion}</td>
+          <td>${item.modo} / ${item.presentacion}</td>
+          <td>${formatoNumero(item.cantidad)}</td>
+          <td>${formatoMoneda(item.precioUnitario)}</td>
+          <td>${formatoMoneda(item.subtotal)}</td>
+          <td>${formatoMoneda(item.ganancia)}</td>
+          <td>${formatoNumero(item.descuentoStock)}</td>
+          <td><button type="button" class="btn btn-danger" onclick="eliminarItemCarrito(${idx})">X</button></td>
+        </tr>
+      `).join("")
       : `<tr><td colspan="8">Sin ítems agregados.</td></tr>`;
   }
 
   let total = 0;
-  state.carritoVenta.forEach((i) => { total += parseFloat(i.subtotal) || 0; });
+  state.carritoVenta.forEach((i) => { total += i.subtotal; });
 
   if (tbodyBoleta) {
     tbodyBoleta.innerHTML = state.carritoVenta.length
@@ -631,16 +607,10 @@ async function guardarVenta() {
   const clienteObj = state.clientes.find((c) => String(c.id) === String(clienteVal));
   const nombreCliente = clienteObj ? clienteObj.nombre : "Público General";
 
-  const itemsNormalizados = state.carritoVenta.map((i) => {
-    const sub = Number(((parseFloat(i.cantidad) || 0) * (parseFloat(i.precioUnitario) || 0)).toFixed(2));
-    const gan = calcularGananciaItem(i.cantidad, i.costoUnitario, i.precioUnitario);
-    return { ...i, subtotal: sub, ganancia: gan };
-  });
+  const total = state.carritoVenta.reduce((acc, i) => acc + i.subtotal, 0);
+  const gananciaTotal = state.carritoVenta.reduce((acc, i) => acc + i.ganancia, 0);
 
-  const total = Number(itemsNormalizados.reduce((acc, i) => acc + (parseFloat(i.subtotal) || 0), 0).toFixed(2));
-  const gananciaTotal = Number(itemsNormalizados.reduce((acc, i) => acc + (parseFloat(i.ganancia) || 0), 0).toFixed(2));
-
-  for (const item of itemsNormalizados) {
+  for (const item of state.carritoVenta) {
     const prod = state.productos.find((p) => p.id === item.productoId);
     if (prod) {
       prod.stock = Math.max(0, (parseFloat(prod.stock) || 0) - item.descuentoStock);
@@ -657,6 +627,17 @@ async function guardarVenta() {
   if (condicion === "Credito" && clienteObj) {
     clienteObj.deuda_total = (parseFloat(clienteObj.deuda_total) || 0) + total;
     clienteObj.ultimo_movimiento = `Venta Boleta N° ${numero} (${formatoMoneda(total)})`;
+    state.movimientosCredito.push({
+      id: Date.now(),
+      clienteId: clienteObj.id,
+      clienteNombre: clienteObj.nombre,
+      fecha: iso,
+      fechaCorta: fecha,
+      tipo: "FIADO",
+      monto: total,
+      ganancia: gananciaTotal,
+      detalle: `Boleta N° ${numero}`
+    });
     if (sb && navigator.onLine) {
       try {
         await sb.from("clientes").update({ deuda_total: clienteObj.deuda_total }).eq("id", clienteObj.id);
@@ -676,7 +657,7 @@ async function guardarVenta() {
     condicion,
     total,
     ganancia: gananciaTotal,
-    items: itemsNormalizados
+    items: [...state.carritoVenta]
   };
 
   if (sb && navigator.onLine) {
@@ -866,11 +847,17 @@ async function aplicarMovimientoCredito(tipo, montoManual = null) {
 
   const detalle = ($("credito-detalle")?.value || "").trim();
   const prodId = Number($("credito-producto")?.value);
+  let gananciaEstimada = 0;
 
   if (tipo === "FIADO" && prodId) {
     const prod = state.productos.find((p) => p.id === prodId);
     if (prod) {
       prod.stock = Math.max(0, (parseFloat(prod.stock) || 0) - 1);
+      const cont = Math.max(1, parseFloat(prod.contenido_bulto) || 1);
+      const costoUnit = cont > 1 ? (parseFloat(prod.precio_compra) || 0) / cont : (parseFloat(prod.precio_compra) || 0);
+      const precioUnit = parseFloat(prod.precio_venta) || 0;
+      gananciaEstimada = precioUnit > 0 ? Math.max(0, precioUnit - costoUnit) : 0;
+
       if (sb && navigator.onLine) {
         try {
           await sb.from("productos").update({ stock: prod.stock }).eq("id", prod.id);
@@ -881,9 +868,23 @@ async function aplicarMovimientoCredito(tipo, montoManual = null) {
     }
   }
 
+  const { fecha, iso } = obtenerFechaHoraActual();
   const actual = parseFloat(cli.deuda_total) || 0;
+  const montoAbonadoReal = tipo === "ABONO" ? Math.min(actual, monto) : 0;
   cli.deuda_total = tipo === "FIADO" ? actual + monto : Math.max(0, actual - monto);
   cli.ultimo_movimiento = `${tipo === "FIADO" ? "Consumo" : "Abono"} ${formatoMoneda(monto)}${detalle ? ` (${detalle})` : ""}`;
+
+  state.movimientosCredito.push({
+    id: Date.now(),
+    clienteId: cli.id,
+    clienteNombre: cli.nombre,
+    fecha: iso,
+    fechaCorta: fecha,
+    tipo,
+    monto: tipo === "FIADO" ? monto : montoAbonadoReal,
+    ganancia: tipo === "FIADO" ? gananciaEstimada : 0,
+    detalle
+  });
 
   if ($("credito-monto") && montoManual === null) $("credito-monto").value = "";
   if ($("credito-detalle")) $("credito-detalle").value = "";
@@ -1007,7 +1008,7 @@ function renderizarGastosYResumen() {
   const gastosHoy = state.gastos.filter((g) => normalizarFechaISO(g.fecha) === iso);
 
   const totalVentas = ventasHoy.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-  const totalGanancia = ventasHoy.reduce((a, b) => a + obtenerGananciaVenta(b), 0);
+  const totalGanancia = ventasHoy.reduce((a, b) => a + (parseFloat(b.ganancia) || 0), 0);
   const totalCreditos = state.clientes.reduce((a, b) => a + (parseFloat(b.deuda_total) || 0), 0);
   const totalGastos = gastosHoy.reduce((a, b) => a + (parseFloat(b.monto) || 0), 0);
 
@@ -1032,7 +1033,7 @@ function renderizarGastosYResumen() {
 }
 
 /* =========================================================
-   REPORTES ORDENADOS: DIARIO, MENSUAL, AÑO 2027 Y TOTALES
+   REPORTES ORDENADOS: DIARIO, MENSUAL, AÑO 2027, CLIENTE Y TOTALES
    ========================================================= */
 const NOMBRES_MESES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -1042,7 +1043,7 @@ const NOMBRES_MESES = [
 function filtrarPorRangoYMes(lista) {
   const desde = ($("rep-fecha-desde")?.value || "").trim();
   const hasta = ($("rep-fecha-hasta")?.value || "").trim();
-  const mesSel = ($("rep-mes-filtro")?.value || "").trim();
+  const mesSel = ($("rep-mes-filtro")?.value || "").trim(); // "YYYY-MM"
 
   return lista.filter((item) => {
     const iso = normalizarFechaISO(item.fecha);
@@ -1071,6 +1072,94 @@ function obtenerDatosReporte(tipo) {
   if (mesSel) subEtiqueta = ` (${mesSel})`;
   else if (desde || hasta) subEtiqueta = ` (${desde || "Inicio"} a ${hasta || "Hoy"})`;
 
+  if (tipo === "ganancia-cliente") {
+    const porCliente = {};
+
+    const asegurarCliente = (nombreRaw) => {
+      const nombre = (nombreRaw || "Público General").trim() || "Público General";
+      const key = nombre.toLowerCase();
+      if (!porCliente[key]) {
+        porCliente[key] = {
+          nombre,
+          compras: 0,
+          creditoDado: 0,
+          cancelado: 0,
+          saldoActual: 0,
+          ganancia: 0
+        };
+      }
+      return porCliente[key];
+    };
+
+    state.clientes.forEach((c) => {
+      const reg = asegurarCliente(c.nombre);
+      reg.saldoActual = Math.max(0, parseFloat(c.deuda_total) || 0);
+    });
+
+    ventasFiltradas.forEach((v) => {
+      const reg = asegurarCliente(v.cliente);
+      const vt = Math.max(0, parseFloat(v.total) || 0);
+      const gt = parseFloat(v.ganancia) || 0;
+      reg.compras += vt;
+      reg.ganancia += gt;
+      if (String(v.condicion || "").toLowerCase() === "credito") {
+        reg.creditoDado += vt;
+      }
+    });
+
+    const movsFiltrados = filtrarPorRangoYMes(state.movimientosCredito);
+    movsFiltrados.forEach((m) => {
+      const reg = asegurarCliente(m.clienteNombre);
+      const monto = Math.max(0, parseFloat(m.monto) || 0);
+      const gan = parseFloat(m.ganancia) || 0;
+      if (m.tipo === "FIADO") {
+        reg.creditoDado += monto;
+        reg.ganancia += gan;
+      } else if (m.tipo === "ABONO") {
+        reg.cancelado += monto;
+      }
+    });
+
+    const ordenados = Object.values(porCliente).sort((a, b) => b.ganancia - a.ganancia);
+
+    let sumCompras = 0;
+    let sumCredito = 0;
+    let sumCancelado = 0;
+    let sumSaldo = 0;
+    let sumGanancia = 0;
+
+    const rows = ordenados.map((d) => {
+      sumCompras += d.compras;
+      sumCredito += d.creditoDado;
+      sumCancelado += d.cancelado;
+      sumSaldo += d.saldoActual;
+      sumGanancia += d.ganancia;
+      return [
+        d.nombre,
+        formatoMoneda(d.compras),
+        formatoMoneda(d.creditoDado),
+        formatoMoneda(d.cancelado),
+        formatoMoneda(d.saldoActual),
+        formatoMoneda(d.ganancia)
+      ];
+    });
+
+    rows.push([
+      "TOTAL",
+      formatoMoneda(sumCompras),
+      formatoMoneda(sumCredito),
+      formatoMoneda(sumCancelado),
+      formatoMoneda(sumSaldo),
+      formatoMoneda(sumGanancia)
+    ]);
+
+    return {
+      titulo: `Ganancia por Cliente (Detalle)${subEtiqueta}`,
+      headers: ["Cliente", "Compras", "Crédito Dado", "Cancelado / Abono", "Saldo Pendiente", "Ganancia Total"],
+      rows
+    };
+  }
+
   if (tipo === "ganancia-dia") {
     const porDia = {};
     ventasFiltradas.forEach((v) => {
@@ -1079,7 +1168,7 @@ function obtenerDatosReporte(tipo) {
         porDia[iso] = { fechaTexto: formatoFechaMostrar(v), ventas: 0, ganancia: 0, cantBoletas: 0 };
       }
       porDia[iso].ventas += parseFloat(v.total) || 0;
-      porDia[iso].ganancia += obtenerGananciaVenta(v);
+      porDia[iso].ganancia += parseFloat(v.ganancia) || 0;
       porDia[iso].cantBoletas += 1;
     });
 
@@ -1112,7 +1201,7 @@ function obtenerDatosReporte(tipo) {
         porMes[ym] = { etiqueta: y ? `${nombreMes} ${y}` : ym, ventas: 0, ganancia: 0 };
       }
       porMes[ym].ventas += parseFloat(v.total) || 0;
-      porMes[ym].ganancia += obtenerGananciaVenta(v);
+      porMes[ym].ganancia += parseFloat(v.ganancia) || 0;
     });
 
     const mesesOrdenados = Object.keys(porMes).sort();
@@ -1141,7 +1230,7 @@ function obtenerDatosReporte(tipo) {
       const ym = `2027-${mm}`;
       const ventasMes = state.ventas.filter((v) => normalizarFechaISO(v.fecha).startsWith(ym));
       const vTot = ventasMes.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-      const gTot = ventasMes.reduce((a, b) => a + obtenerGananciaVenta(b), 0);
+      const gTot = ventasMes.reduce((a, b) => a + (parseFloat(b.ganancia) || 0), 0);
       sumVentas2027 += vTot;
       sumGan2027 += gTot;
       return [`${nombreMes} 2027`, formatoMoneda(vTot), formatoMoneda(gTot)];
@@ -1160,7 +1249,7 @@ function obtenerDatosReporte(tipo) {
     let sumGan = 0;
     const rows = ventasFiltradas.map((v) => {
       const vt = parseFloat(v.total) || 0;
-      const gt = obtenerGananciaVenta(v);
+      const gt = parseFloat(v.ganancia) || 0;
       sumVentas += vt;
       sumGan += gt;
       return [
@@ -1256,7 +1345,8 @@ function marcarBotonReporteActivo(tipo) {
     "ganancia-mes": "btn-rep-ganancia-mes",
     "ganancia-2027": "btn-rep-ganancia-2027",
     gastos: "btn-rep-gastos",
-    top: "btn-rep-top"
+    top: "btn-rep-top",
+    "ganancia-cliente": "btn-rep-ganancia-cliente"
   };
 
   Object.values(mapaBotones).forEach((idBtn) => {
@@ -1431,6 +1521,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("btn-whatsapp-boleta")?.addEventListener("click", enviarBoletaWhatsApp);
   $("btn-modo-ticket")?.addEventListener("click", () => {
     $("boleta-imprimible")?.classList.toggle("modo-ticket");
+    document.body.classList.toggle("ticket-mode-activo");
   });
 
   $("prod-presentacion")?.addEventListener("change", actualizarSugerenciaContenidoInventario);
@@ -1458,6 +1549,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("form-gasto")?.addEventListener("submit", guardarGasto);
 
+  // Eventos de Reportes
   $("btn-rep-ventas")?.addEventListener("click", () => renderizarReporte("ventas"));
   $("btn-rep-ganancias")?.addEventListener("click", () => renderizarReporte("ganancias"));
   $("btn-rep-ganancia-dia")?.addEventListener("click", () => renderizarReporte("ganancia-dia"));
@@ -1465,6 +1557,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("btn-rep-ganancia-2027")?.addEventListener("click", () => renderizarReporte("ganancia-2027"));
   $("btn-rep-gastos")?.addEventListener("click", () => renderizarReporte("gastos"));
   $("btn-rep-top")?.addEventListener("click", () => renderizarReporte("top"));
+  $("btn-rep-ganancia-cliente")?.addEventListener("click", () => renderizarReporte("ganancia-cliente"));
 
   $("rep-fecha-desde")?.addEventListener("change", () => renderizarReporte(state.reporteActual));
   $("rep-fecha-hasta")?.addEventListener("change", () => renderizarReporte(state.reporteActual));
