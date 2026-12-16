@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COMERCIAL MELIDA - Sistema de Gestión y Ventas</title>
+
+  <!-- Estilos separados -->
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Ajuste continuo y centrado para tiquetera sin cortes -->
+  <style>
+    #boleta-imprimible.modo-ticket {
+      max-width: 80mm;
+      width: 80mm;
+      margin: 0 auto;
+      padding: 6px;
+      box-sizing: border-box;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    #boleta-imprimible.modo-ticket .boleta-header,
+    #boleta-imprimible.modo-ticket .boleta-brand,
+    #boleta-imprimible.modo-ticket .boleta-info-bar,
+    #boleta-imprimible.modo-ticket .boleta-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+    }
+
+    #boleta-imprimible.modo-ticket .boleta-table {
+      width: 100% !important;
+      table-layout: fixed !important;
+      font-size: 10px !important;
+      border-collapse: collapse;
+    }
+
+    #boleta-imprimible.modo-ticket .boleta-table th,
+    #boleta-imprimible.modo-ticket .boleta-table td {
+      padding: 3px 2px !important;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    body.ticket-mode-activo #boleta-imprimible,
+    body.ticket-mode-activo #boleta-imprimible * {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    @media print {
+      body.ticket-mode-activo * {
+        visibility: hidden;
+      }
+      body.ticket-mode-activo #boleta-imprimible.modo-ticket,
+      body.ticket-mode-activo #boleta-imprimible.modo-ticket * {
+        visibility: visible;
+      }
+      body.ticket-mode-activo {
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+      }
+      body.ticket-mode-activo #boleta-imprimible.modo-ticket {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        transform: translateX(-50%);
+        width: 80mm !important;
+        max-width: 80mm !important;
+        margin: 0 auto !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+    }
+  </style>
+
+  <!-- Librerías para Supabase, PDF y Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <!-- PANTALLA DE INICIO DE SESIÓN -->
+  <section id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="logo melida.jpeg" alt="Logo Comercial Melida" class="brand-logo" onerror="this.style.display='none'" />
+        <h1>COMERCIAL MELIDA</h1>
+        <p class="subtitle">Venta de Abarrotes, Bebidas y Golosinas<br />Calle Garcilaso N° 112 • Yurimaguas</p>
+      </div>
+
+      <form id="login-form" class="form-stack">
+        <div class="form-group">
+          <label for="login-email">Usuario (Correo electrónico)</label>
+          <input type="email" id="login-email" placeholder="usermelida@13.com" required autocomplete="username" />
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Contraseña</label>
+          <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+
+        <button type="submit" id="btn-login" class="btn btn-primary btn-block">Ingresar al Sistema</button>
+        <p id="login-error" class="error-text hidden"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar no-print">
+      <div class="topbar-brand">
+        <img src="logo melida.jpeg" alt="Comercial Melida" class="topbar-logo" onerror="this.style.display='none'" />
+        <div>
+          <strong class="topbar-title">COMERCIAL MELIDA</strong>
+          <span class="topbar-meta">CALLE GARCILAZO N° 112 | CEL. 944 850 197</span>
+        </div>
+      </div>
+
+      <div class="topbar-user">
+        <span id="current-user-label" class="user-badge">usermelida@13.com</span>
+        <button type="button" id="btn-logout" class="btn btn-outline">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <nav class="main-nav no-print" aria-label="Módulos principales">
+      <button type="button" class="nav-btn active" data-section="inicio">Inicio / Resumen</button>
+      <button type="button" class="nav-btn" data-section="ventas">Ventas y Comprobantes</button>
+      <button type="button" class="nav-btn" data-section="inventario">Inventario y Vencimientos</button>
+      <button type="button" class="nav-btn" data-section="creditos">Clientes y Créditos</button>
+      <button type="button" class="nav-btn" data-section="gastos">Gastos</button>
+      <button type="button" class="nav-btn" data-section="caja">Caja</button>
+      <button type="button" class="nav-btn" data-section="reportes">Análisis y Reportes</button>
+    </nav>
+
+    <main class="main-content">
+      <!-- 1. INICIO / RESUMEN -->
+      <section id="sec-inicio" class="module-section active">
+        <div class="panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h2>Resumen General del Negocio</h2>
+            <span id="fecha-actual-label" class="mode-badge"></span>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Ventas del Día</span>
+            <strong class="kpi-value" id="kpi-ventas-hoy">S/ 0.00</strong>
+          </div>
+          <div class="kpi-card kpi-green">
+            <span class="kpi-label">Ganancia Estimada Hoy</span>
+            <strong class="kpi-value" id="kpi-ganancia-hoy">S/ 0.00</strong>
+          </div>
+          <div class="kpi-card kpi-orange">
+            <span class="kpi-label">Créditos por Cobrar</span>
+            <strong class="kpi-value" id="kpi-creditos-pendientes">S/ 0.00</strong>
+          </div>
+          <div class="kpi-card kpi-red">
+            <span class="kpi-label">Gastos del Día</span>
+            <strong class="kpi-value" id="kpi-gastos-hoy">S/ 0.00</strong>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="panel">
+            <h3>Alertas de Stock Bajo</h3>
+            <ul id="lista-stock-bajo" class="alert-list">
+              <li class="muted">Sin alertas pendientes por cargar.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>Productos Próximos a Vencer</h3>
+            <ul id="lista-por-vencer" class="alert-list">
+              <li class="muted">Sin fechas críticas por cargar.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. VENTAS Y COMPROBANTES -->
+      <section id="sec-ventas" class="module-section hidden">
+        <div class="ventas-layout">
+          <div class="panel">
+            <h3>Nueva Venta (Por Menor / Por Mayor)</h3>
+
+            <div class="sale-mode-bar" role="group" aria-label="Modo de venta">
+              <button type="button" id="btn-modo-menor" class="mode-btn active">
+                Venta Por Menor (Unidad / 1/2 Docena / 1/2 Paquete / Kilo)
+              </button>
+              <button type="button" id="btn-modo-mayor" class="mode-btn">
+                Venta Por Mayor (Saco / Paquete / Docena / Caja)
+              </button>
+              <span class="mode-badge">Modo activo: <strong id="modo-venta-actual">POR MENOR</strong></span>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="venta-categoria">Categoría</label>
+                <select id="venta-categoria">
+                  <option value="Todos">Todas las categorías</option>
+                  <option value="Abarrotes">Abarrotes</option>
+                  <option value="Bebidas">Bebidas</option>
+                  <option value="Golosinas">Golosinas</option>
+                  <option value="Limpieza">Limpieza</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="venta-producto">Producto</label>
+                <select id="venta-producto">
+                  <option value="">-- Seleccionar producto --</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="venta-presentacion">Presentación a Vender</label>
+                <select id="venta-presentacion">
+                  <option value="Unidad">Unidad</option>
+                  <option value="Media Docena">Media Docena (6 unid.)</option>
+                  <option value="Docena">Docena (12 unid.)</option>
+                  <option value="Medio Paquete">Medio Paquete</option>
+                  <option value="Paquete">Paquete completo</option>
+                  <option value="Media Caja">Media Caja</option>
+                  <option value="Caja">Caja completa</option>
+                  <option value="Cuarto Kilo">1/4 Kilo (0.25 kg)</option>
+                  <option value="Medio Kilo">Medio Kilo (0.50 kg)</option>
+                  <option value="Kilo">Kilo (1.00 kg)</option>
+                  <option value="Medio Saco">Medio Saco</option>
+                  <option value="Saco">Saco completo</option>
+                  <option value="Ciento">Ciento</option>
+                  <option value="Tiras">Tiras</option>
+                  <option value="Cajetilla">Cajetilla</option>
+                  <option value="Bolsa">Bolsa</option>
+                  <option value="Cono">Cono</option>
+                  <option value="Galón">Galón</option>
+                  <option value="Balde">Balde</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="venta-cantidad">Cantidad a vender</label>
+                <input type="number" id="venta-cantidad" min="0.01" step="0.01" value="1" />
+                <small style="font-size:0.75rem; color:#5a6a7e;">
+                  Descuenta del stock: <strong id="stock-descuento-calc">1.00</strong> <span id="stock-unidad-label">Unid./Kg</span>
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label id="lbl-precio-compra" for="venta-precio-compra">Costo Automático (S/)</label>
+                <input type="number" id="venta-precio-compra" min="0" step="0.01" value="0.00" />
+              </div>
+
+              <div class="form-group">
+                <label id="lbl-precio-venta" for="venta-precio-venta">Precio Venta Automático (S/)</label>
+                <input type="number" id="venta-precio-venta" min="0" step="0.01" value="0.00" />
+              </div>
+            </div>
+
+            <div class="calc-preview-bar">
+              <span>Ganancia ítem: <strong id="venta-ganancia-calc">S/ 0.00</strong></span>
+              <span>Subtotal ítem: <strong id="venta-subtotal-calc">S/ 0.00</strong></span>
+              <button type="button" id="btn-agregar-item" class="btn btn-primary">+ Agregar a la Boleta</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table" id="tabla-detalle-venta">
+                <thead>
+                  <tr>
+                    <th>Descripción</th>
+                    <th>Modo / Pres.</th>
+                    <th>Cant.</th>
+                    <th>P. Unit.</th>
+                    <th>Subtotal</th>
+                    <th>Ganancia</th>
+                    <th>Desc. Stock</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+
+            <div class="form-grid" style="margin-top:12px;">
+              <div class="form-group">
+                <label for="venta-cliente">Cliente</label>
+                <select id="venta-cliente">
+                  <option value="Publico General">Público General</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="venta-condicion">Condición de Pago</label>
+                <select id="venta-condicion">
+                  <option value="Contado">Contado</option>
+                  <option value="Credito">Crédito (Fiado)</option>
+                  <option value="Yape">Yape</option>
+                  <option value="Plin">Plin</option>
+                </select>
+              </div>
+              <div class="form-group" style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+                <button type="button" id="btn-guardar-venta" class="btn btn-success">Guardar Venta y Generar Boleta</button>
+                <button type="button" id="btn-cancelar-venta" class="btn btn-danger">Cancelar Venta</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOLETA DE VENTA PERSONALIZADA -->
+          <div class="panel">
+            <div class="boleta-actions no-print">
+              <button type="button" id="btn-imprimir-boleta" class="btn btn-primary">Imprimir Boleta</button>
+              <button type="button" id="btn-descargar-pdf" class="btn btn-outline">Guardar PDF</button>
+              <button type="button" id="btn-modo-ticket" class="btn btn-outline">Modo Ticket</button>
+              <button type="button" id="btn-whatsapp-boleta" class="btn btn-success">Enviar por WhatsApp</button>
+            </div>
+
+            <div id="boleta-imprimible" class="boleta-card">
+              <div class="boleta-header">
+                <div class="boleta-brand">
+                  <img src="logo melida.jpeg" alt="Logo" class="boleta-logo" onerror="this.style.display='none'" />
+                  <div>
+                    <div class="boleta-title">COMERCIAL MELIDA</div>
+                    <div class="boleta-sub">VENTA DE ABARROTES - BEBIDAS Y GOLOSINAS</div>
+                    <div class="boleta-sub-sm">EN GENERAL • ATENCIÓN RÁPIDA Y DE CONFIANZA</div>
+                  </div>
+                </div>
+                <div class="boleta-box-doc">
+                  <div class="boleta-badge">BOLETA DE VENTA</div>
+                  <div class="boleta-meta-line">N°: <span id="bol-numero">0001</span></div>
+                  <div class="boleta-meta-line">FECHA: <span id="bol-fecha">--/--/----</span></div>
+                  <div class="boleta-meta-line">HORA: <span id="bol-hora">--:--</span></div>
+                </div>
+              </div>
+
+              <div class="boleta-info-bar">
+                <span><strong>CALLE GARCILAZO N° 112</strong></span>
+                <span><strong>CEL. 944 850 197</strong></span>
+                <span>Cliente: <strong id="bol-cliente">Público General</strong></span>
+              </div>
+
+              <table class="boleta-table">
+                <thead>
+                  <tr>
+                    <th>DESCRIPCIÓN</th>
+                    <th>CANTIDAD</th>
+                    <th>PRECIO UNITARIO</th>
+                    <th>SUBTOTAL</th>
+                  </tr>
+                </thead>
+                <tbody id="bol-items-body">
+                  <tr>
+                    <td colspan="4" style="text-align:center;">Agregue productos para emitir la boleta</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="boleta-footer">
+                <div class="boleta-saludo">
+                  <strong>¡Gracias por su compra!</strong>
+                  <p id="bol-mensaje-cordial">Buenos días, un gusto atenderle en Comercial Melida.</p>
+                </div>
+                <div class="boleta-totales">
+                  <div><span>SUBTOTAL S/.</span><strong id="bol-subtotal">0.00</strong></div>
+                  <div><span>IGV (0%) S/.</span><strong id="bol-igv">0.00</strong></div>
+                  <div class="bol-total-destacado"><span>TOTAL S/.</span><strong id="bol-total">0.00</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. INVENTARIO Y VENCIMIENTOS -->
+      <section id="sec-inventario" class="module-section hidden">
+        <div class="panel">
+          <h3 id="titulo-form-producto">Registrar Nuevo Producto (Cálculo Automático por Saco, Paquete, Caja, Docena, Kilo y Unidad)</h3>
+          <form id="form-producto" class="form-grid">
+            <div class="form-group">
+              <label for="prod-nombre">Nombre del Producto</label>
+              <input type="text" id="prod-nombre" placeholder="Ej. Enjuague Bolívar / Arroz" required />
+            </div>
+            <div class="form-group">
+              <label for="prod-categoria">Categoría</label>
+              <select id="prod-categoria">
+                <option value="Abarrotes">Abarrotes</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Golosinas">Golosinas</option>
+                <option value="Limpieza">Limpieza</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="prod-presentacion">Presentación de Compra (Bulto)</label>
+              <select id="prod-presentacion">
+                <option value="Caja">Caja (por Unidades)</option>
+                <option value="Saco">Saco (por Kilos)</option>
+                <option value="Paquete">Paquete (por Unidades)</option>
+                <option value="Docena">Docena (12 Unidades)</option>
+                <option value="Kilo">Kilo (1 Kg)</option>
+                <option value="Unidad">Unidad suelta (1 Unid.)</option>
+                <option value="Ciento">Ciento (100 Unid.)</option>
+                <option value="Tiras">Tiras</option>
+                <option value="Cajetilla">Cajetilla</option>
+                <option value="Bolsa">Bolsa</option>
+                <option value="Cono">Cono</option>
+                <option value="Galón">Galón</option>
+                <option value="Balde">Balde</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label id="lbl-prod-stock" for="prod-stock">Cantidad de Bultos / Sacos / Cajas</label>
+              <input type="number" id="prod-stock" min="0" step="0.01" value="1" required />
+            </div>
+            <div class="form-group">
+              <label for="prod-contenido">Kilos o Unidades que trae 1 Bulto</label>
+              <input type="number" id="prod-contenido" min="1" step="0.01" value="24" required />
+            </div>
+            <div class="form-group">
+              <label for="prod-precio-compra">Costo Compra del Bulto/Caja (S/)</label>
+              <input type="number" id="prod-precio-compra" min="0" step="0.01" value="0.00" required />
+            </div>
+            <div class="form-group">
+              <label for="prod-precio-mayor">Precio Venta Por Mayor (Caja/Saco) (S/)</label>
+              <input type="number" id="prod-precio-mayor" min="0" step="0.01" value="0.00" required />
+            </div>
+            <div class="form-group">
+              <label for="prod-precio-docena">Precio Venta Docena (12 Unid.) (S/)</label>
+              <input type="number" id="prod-precio-docena" min="0" step="0.01" value="0.00" />
+            </div>
+            <div class="form-group">
+              <label for="prod-precio-venta">Precio Venta Por Menor (Kilo/Unid.) (S/)</label>
+              <input type="number" id="prod-precio-venta" min="0" step="0.01" value="0.00" required />
+            </div>
+            <div class="form-group">
+              <label for="prod-vencimiento">Fecha de Vencimiento</label>
+              <input type="date" id="prod-vencimiento" />
+            </div>
+            <div class="form-group" style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+              <button type="submit" id="btn-guardar-producto" class="btn btn-primary">Guardar Producto</button>
+              <button type="button" id="btn-cancelar-edicion-prod" class="btn btn-outline hidden">Cancelar Edición</button>
+            </div>
+          </form>
+
+          <div class="calc-preview-bar" id="inv-preview-bar">
+            <span>Stock Total Automático: <strong id="inv-stock-total-calc">24.00</strong> <strong id="inv-unidad-calc">Unidades</strong></span>
+            <span>Costo por Kilo/Unid.: <strong id="inv-costo-unit-calc">S/ 0.00</strong></span>
+            <span>Ganancia Por Mayor: <strong id="inv-ganancia-mayor-calc">S/ 0.00</strong></span>
+            <span>Ganancia Docena: <strong id="inv-ganancia-docena-calc">S/ 0.00</strong></span>
+            <span>Ganancia Por Menor (total bulto): <strong id="inv-ganancia-menor-calc">S/ 0.00</strong></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <h3>Existencias y Vencimientos</h3>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="btn-calcular-capital-inv" class="btn btn-primary">Ver Stock y Capital Invertido</button>
+              <input type="text" id="buscar-producto" placeholder="Buscar producto..." style="max-width:260px;" />
+            </div>
+          </div>
+
+          <div class="calc-preview-bar" id="resumen-capital-inventario-bar" style="margin-bottom:10px;">
+            <span>Productos Registrados: <strong id="inv-total-productos-label">0</strong></span>
+            <span>Stock Total en Inventario: <strong id="inv-total-stock-general-label">0.00</strong></span>
+            <span>Capital Invertido Total: <strong id="inv-capital-total-label">S/ 0.00</strong></span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="tabla-inventario">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th>Bulto / Contenido</th>
+                  <th>Stock Total (Kg/Unid)</th>
+                  <th>Costo Bulto</th>
+                  <th>P. Mayor</th>
+                  <th>P. Docena</th>
+                  <th>P. Menor (Kg/Unid)</th>
+                  <th>Vencimiento</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. CLIENTES Y CRÉDITOS -->
+      <section id="sec-creditos" class="module-section hidden">
+        <div class="two-col-grid">
+          <div class="panel">
+            <h3>Registrar Nuevo Cliente</h3>
+            <form id="form-cliente" class="form-stack">
+              <div class="form-group">
+                <label for="cli-nombre">Nombre Completo</label>
+                <input type="text" id="cli-nombre" placeholder="Ej. María Pérez" required />
+              </div>
+              <div class="form-group">
+                <label for="cli-telefono">Celular / WhatsApp</label>
+                <input type="tel" id="cli-telefono" placeholder="Ej. 944850197" />
+              </div>
+              <button type="submit" class="btn btn-primary">Guardar Cliente</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Anotar Consumo Diario (Fiado) o Abono</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="credito-cliente">Cliente</label>
+                <select id="credito-cliente">
+                  <option value="">-- Seleccionar cliente --</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="credito-producto">Producto del Sistema (Opcional)</label>
+                <select id="credito-producto">
+                  <option value="">-- Monto libre / Sin descontar producto --</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="credito-monto">Monto del Consumo / Abono (S/)</label>
+                <input type="number" id="credito-monto" min="0.10" step="0.10" placeholder="Ej. 1.00 o 2.00" />
+              </div>
+
+              <div class="form-group">
+                <label for="credito-detalle">Detalle / Nota</label>
+                <input type="text" id="credito-detalle" placeholder="Ej. Pan, azúcar, gaseosa..." />
+              </div>
+            </div>
+
+            <div class="quick-fiado-bar">
+              <span class="mode-badge">Anotar rápido:</span>
+              <button type="button" class="btn-fiado btn-quick-fiado" data-monto="1.00">+ S/ 1.00</button>
+              <button type="button" class="btn-fiado btn-quick-fiado" data-monto="2.00">+ S/ 2.00</button>
+              <button type="button" class="btn-fiado btn-quick-fiado" data-monto="5.00">+ S/ 5.00</button>
+              <button type="button" id="btn-registrar-fiado" class="btn btn-primary">Anotar Consumo</button>
+              <button type="button" id="btn-registrar-abono" class="btn btn-success">Registrar Abono / Pago</button>
+            </div>
+
+            <div class="calc-preview-bar">
+              <span>Cuenta Total Actual del Cliente: <strong id="credito-saldo-actual">S/ 0.00</strong></span>
+              <button type="button" id="btn-enviar-cuenta-wa" class="btn btn-success">Enviar Cuenta por WhatsApp</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Estado de Cuentas por Cliente</h3>
+          <div class="table-responsive">
+            <table class="data-table" id="tabla-creditos">
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th>WhatsApp</th>
+                  <th>Saldo Pendiente</th>
+                  <th>Último Movimiento</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. GASTOS Y CUENTAS POR PAGAR A PROVEEDORES -->
+      <section id="sec-gastos" class="module-section hidden">
+        <div class="panel">
+          <h3>Registro de Gastos y Pagos a Proveedores</h3>
+          <form id="form-gasto" class="form-grid">
+            <div class="form-group">
+              <label for="gasto-descripcion">Descripción del Gasto</label>
+              <input type="text" id="gasto-descripcion" placeholder="Ej. Pasaje motokar, bolsa, proveedor" required />
+            </div>
+            <div class="form-group">
+              <label for="gasto-fecha">Fecha</label>
+              <input type="date" id="gasto-fecha" required />
+            </div>
+            <div class="form-group">
+              <label for="gasto-monto">Monto (S/)</label>
+              <input type="number" id="gasto-monto" min="0.01" step="0.01" required />
+            </div>
+            <div class="form-group">
+              <button type="submit" id="btn-registrar-gasto" class="btn btn-primary">Registrar Gasto</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3>Historial de Gastos</h3>
+            <strong>Total Gastos: <span id="total-gastos-label">S/ 0.00</span></strong>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table" id="tabla-gastos">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Descripción</th>
+                  <th>Monto (S/)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Cuentas por Pagar a Proveedores (Mercadería a Crédito y Abonos)</h3>
+          <form id="form-proveedor-deuda" class="form-grid">
+            <div class="form-group">
+              <label for="prov-nombre">Proveedor</label>
+              <input type="text" id="prov-nombre" placeholder="Ej. Distribuidora Cigarros / Mayorista" required />
+            </div>
+            <div class="form-group">
+              <label for="prov-detalle">Mercadería / Detalle</label>
+              <input type="text" id="prov-detalle" placeholder="Ej. Cuadro / Caja de cigarros" required />
+            </div>
+            <div class="form-group">
+              <label for="prov-fecha">Fecha</label>
+              <input type="date" id="prov-fecha" required />
+            </div>
+            <div class="form-group">
+              <label for="prov-monto">Monto Total a Crédito (S/)</label>
+              <input type="number" id="prov-monto" min="0.01" step="0.01" placeholder="Ej. 1600.00" required />
+            </div>
+            <div class="form-group">
+              <button type="submit" id="btn-registrar-deuda-prov" class="btn btn-primary">Registrar Deuda Proveedor</button>
+            </div>
+          </form>
+
+          <div class="calc-preview-bar" style="margin-top:12px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; flex:1;">
+              <select id="prov-abono-select" style="max-width:300px;">
+                <option value="">-- Seleccionar deuda de proveedor --</option>
+              </select>
+              <input type="number" id="prov-abono-monto" min="0.01" step="0.01" placeholder="Abono ej. 500.00" style="max-width:170px;" />
+              <button type="button" id="btn-abonar-proveedor" class="btn btn-success">Registrar Abono Proveedor</button>
+            </div>
+            <span>Total Pendiente por Pagar: <strong id="total-deuda-proveedores-label">S/ 0.00</strong></span>
+          </div>
+
+          <div class="table-responsive" style="margin-top:10px;">
+            <table class="data-table" id="tabla-proveedores-deudas">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Proveedor</th>
+                  <th>Detalle</th>
+                  <th>Monto Total</th>
+                  <th>Abonado</th>
+                  <th>Saldo Pendiente</th>
+                  <th>Último Abono</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. CAJA (INICIA CON S/ 60.00) -->
+      <section id="sec-caja" class="module-section hidden">
+        <div class="panel">
+          <h3>Caja Diaria (Monto Inicial S/ 60.00)</h3>
+          <form id="form-caja-apertura" class="form-grid">
+            <div class="form-group">
+              <label for="caja-fecha">Fecha de Caja</label>
+              <input type="date" id="caja-fecha" required />
+            </div>
+            <div class="form-group">
+              <label for="caja-inicial">Caja Inicial (S/)</label>
+              <input type="number" id="caja-inicial" min="0" step="0.01" value="60.00" required />
+            </div>
+            <div class="form-group">
+              <label for="caja-contado-real">Efectivo Contado Real (S/)</label>
+              <input type="number" id="caja-contado-real" min="0" step="0.01" placeholder="Opcional" />
+            </div>
+            <div class="form-group" style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+              <button type="submit" id="btn-guardar-caja-inicial" class="btn btn-primary">Guardar Caja Inicial</button>
+              <button type="button" id="btn-cerrar-caja-dia" class="btn btn-success">Cerrar Caja del Día</button>
+            </div>
+          </form>
+
+          <div class="kpi-grid" style="margin-top:14px;">
+            <div class="kpi-card">
+              <span class="kpi-label">Caja Inicial</span>
+              <strong class="kpi-value" id="caja-kpi-inicial">S/ 60.00</strong>
+            </div>
+            <div class="kpi-card kpi-green">
+              <span class="kpi-label">Ingresos del Día</span>
+              <strong class="kpi-value" id="caja-kpi-ingresos">S/ 0.00</strong>
+            </div>
+            <div class="kpi-card kpi-red">
+              <span class="kpi-label">Salidas del Día</span>
+              <strong class="kpi-value" id="caja-kpi-salidas">S/ 0.00</strong>
+            </div>
+            <div class="kpi-card kpi-orange">
+              <span class="kpi-label">Debería Haber en Caja</span>
+              <strong class="kpi-value" id="caja-kpi-esperado">S/ 60.00</strong>
+            </div>
+          </div>
+
+          <div class="calc-preview-bar" style="margin-top:12px;">
+            <span>Inicial: <strong id="caja-det-inicial">S/ 60.00</strong></span>
+            <span>Ventas (no crédito): <strong id="caja-det-ventas">S/ 0.00</strong></span>
+            <span>Abonos Clientes: <strong id="caja-det-abonos-cli">S/ 0.00</strong></span>
+            <span>Gastos: <strong id="caja-det-gastos">S/ 0.00</strong></span>
+            <span>Abonos Proveedores: <strong id="caja-det-abonos-prov">S/ 0.00</strong></span>
+            <span>Diferencia: <strong id="caja-det-diferencia">S/ 0.00</strong></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Historial de Cierres de Caja</h3>
+          <div class="table-responsive">
+            <table class="data-table" id="tabla-cierres-caja">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Caja Inicial</th>
+                  <th>Ingresos</th>
+                  <th>Salidas</th>
+                  <th>Debería Haber</th>
+                  <th>Contado</th>
+                  <th>Diferencia</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. ANÁLISIS Y REPORTES -->
+      <section id="sec-reportes" class="module-section hidden">
+        <div class="panel no-print">
+          <h3>Tipos de Reporte</h3>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+            <button type="button" id="btn-rep-ventas" class="btn btn-primary">Reporte Ventas</button>
+            <button type="button" id="btn-rep-ganancias" class="btn btn-outline">Reporte Ganancias (Detalle)</button>
+            <button type="button" id="btn-rep-ganancia-dia" class="btn btn-outline">Ganancia Diaria (Por Fecha)</button>
+            <button type="button" id="btn-rep-ganancia-mes" class="btn btn-outline">Ganancia Mensual (Todo el Mes)</button>
+            <button type="button" id="btn-rep-ganancia-2027" class="btn btn-outline">Ganancia Año 2027 (Ene–Dic)</button>
+            <button type="button" id="btn-rep-gastos" class="btn btn-outline">Reporte Gastos</button>
+            <button type="button" id="btn-rep-top" class="btn btn-outline">Top Más Vendidos</button>
+            <button type="button" id="btn-rep-ganancia-cliente" class="btn btn-outline">Ganancia por Cliente (Detalle)</button>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:14px;">
+            <div class="form-group">
+              <label for="rep-fecha-desde">Desde Fecha</label>
+              <input type="date" id="rep-fecha-desde" />
+            </div>
+            <div class="form-group">
+              <label for="rep-fecha-hasta">Hasta Fecha</label>
+              <input type="date" id="rep-fecha-hasta" />
+            </div>
+            <div class="form-group">
+              <label for="rep-mes-filtro">Mes Específico (Todo el Mes)</label>
+              <input type="month" id="rep-mes-filtro" />
+            </div>
+            <div class="form-group" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="btn-rep-hoy" class="btn btn-outline">Solo Hoy</button>
+              <button type="button" id="btn-rep-limpiar-filtro" class="btn btn-outline">Ver Todo</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" id="btn-export-excel" class="btn btn-success">Exportar Excel</button>
+            <button type="button" id="btn-export-csv" class="btn btn-outline">Exportar CSV</button>
+            <button type="button" id="btn-export-pdf" class="btn btn-primary">Exportar PDF</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 id="titulo-reporte-activo">Reporte de Ventas</h3>
+          <div class="table-responsive">
+            <table class="data-table" id="tabla-reportes">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Lógica principal de la aplicación -->
+  <script src="app.js"></script>
+</body>
+</html>
