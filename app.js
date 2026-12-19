@@ -90,6 +90,7 @@ function cargarDatosLocales() {
   } catch (e) {
     console.warn("Error leyendo almacenamiento local:", e);
   }
+  normalizarEstadoMelida();
 }
 
 function guardarDatosLocales() {
@@ -113,18 +114,19 @@ async function sincronizarDesdeSupabase() {
       sb.from("gastos").select("*").order("id", { ascending: false })
     ]);
 
-    if (!resProd.error && Array.isArray(resProd.data) && resProd.data.length > 0) {
+    if (!resProd.error && Array.isArray(resProd.data) && resProd.data.length > 0 && state.productos.length === 0) {
       state.productos = resProd.data;
     }
-    if (!resCli.error && Array.isArray(resCli.data) && resCli.data.length > 0) {
+    if (!resCli.error && Array.isArray(resCli.data) && resCli.data.length > 0 && state.clientes.length === 0) {
       state.clientes = resCli.data;
     }
-    if (!resVen.error && Array.isArray(resVen.data) && resVen.data.length > 0) {
+    if (!resVen.error && Array.isArray(resVen.data) && resVen.data.length > 0 && state.ventas.length === 0) {
       state.ventas = resVen.data;
     }
-    if (!resGas.error && Array.isArray(resGas.data) && resGas.data.length > 0) {
+    if (!resGas.error && Array.isArray(resGas.data) && resGas.data.length > 0 && state.gastos.length === 0) {
       state.gastos = resGas.data;
     }
+    normalizarEstadoMelida();
     guardarDatosLocales();
   } catch (err) {
     console.warn("Trabajando con respaldo local:", err);
@@ -487,7 +489,7 @@ async function eliminarProducto(id) {
   if (Number(state.productoEditandoId) === Number(id)) {
     cancelarEdicionProducto();
   }
-  state.productos = state.productos.filter((p) => p.id !== id);
+  state.productos = state.productos.filter((p) => Number(p.id) !== Number(id));
   guardarDatosLocales();
   if (sb && navigator.onLine) {
     try {
@@ -590,7 +592,7 @@ function cambiarModoVenta(modo) {
   }
 
   const id = Number($("venta-producto")?.value);
-  const prod = state.productos.find((p) => p.id === id);
+  const prod = state.productos.find((p) => Number(p.id) === id);
   if (prod && $("venta-presentacion")) {
     if (modo === "MAYOR" && prod.presentacion) {
       $("venta-presentacion").value = prod.presentacion;
@@ -617,7 +619,7 @@ function poblarSelectProductosVenta() {
 
 function alSeleccionarProductoVenta() {
   const id = Number($("venta-producto")?.value);
-  const prod = state.productos.find((p) => p.id === id);
+  const prod = state.productos.find((p) => Number(p.id) === id);
   if (!prod) {
     recalcularPreviewVenta();
     return;
@@ -637,7 +639,7 @@ function alSeleccionarProductoVenta() {
 
 function recalcularPreviewVenta() {
   const id = Number($("venta-producto")?.value);
-  const prod = state.productos.find((p) => p.id === id);
+  const prod = state.productos.find((p) => Number(p.id) === id);
   const cant = parseFloat($("venta-cantidad")?.value) || 0;
   const pres = $("venta-presentacion")?.value || "Unidad";
   const costo = parseFloat($("venta-precio-compra")?.value) || 0;
@@ -670,7 +672,7 @@ function recalcularPreviewVenta() {
 
 function agregarItemCarrito() {
   const id = Number($("venta-producto")?.value);
-  const prod = state.productos.find((p) => p.id === id);
+  const prod = state.productos.find((p) => Number(p.id) === id);
   if (!prod) {
     alert("Seleccione un producto primero.");
     return;
@@ -781,7 +783,7 @@ async function guardarVenta() {
   const gananciaTotal = state.carritoVenta.reduce((acc, i) => acc + i.ganancia, 0);
 
   for (const item of state.carritoVenta) {
-    const prod = state.productos.find((p) => p.id === item.productoId);
+    const prod = state.productos.find((p) => Number(p.id) === Number(item.productoId));
     if (prod) {
       prod.stock = Math.max(0, (parseFloat(prod.stock) || 0) - item.descuentoStock);
       if (sb && navigator.onLine) {
@@ -1082,7 +1084,7 @@ async function guardarCliente(e) {
 
 function actualizarSaldoSeleccionadoCredito() {
   const id = Number($("credito-cliente")?.value);
-  const cli = state.clientes.find((c) => c.id === id);
+  const cli = state.clientes.find((c) => Number(c.id) === id);
   if ($("credito-saldo-actual")) {
     $("credito-saldo-actual").textContent = formatoMoneda(cli ? cli.deuda_total : 0);
   }
@@ -1090,7 +1092,7 @@ function actualizarSaldoSeleccionadoCredito() {
 
 async function aplicarMovimientoCredito(tipo, montoManual = null) {
   const id = Number($("credito-cliente")?.value);
-  const cli = state.clientes.find((c) => c.id === id);
+  const cli = state.clientes.find((c) => Number(c.id) === id);
   if (!cli) {
     alert("Seleccione un cliente de la lista.");
     return;
@@ -1110,7 +1112,7 @@ async function aplicarMovimientoCredito(tipo, montoManual = null) {
   let gananciaEstimada = 0;
 
   if (tipo === "FIADO" && prodId) {
-    const prod = state.productos.find((p) => p.id === prodId);
+    const prod = state.productos.find((p) => Number(p.id) === prodId);
     if (prod) {
       prod.stock = Math.max(0, (parseFloat(prod.stock) || 0) - 1);
       const cont = Math.max(1, parseFloat(prod.contenido_bulto) || 1);
@@ -1162,7 +1164,7 @@ async function aplicarMovimientoCredito(tipo, montoManual = null) {
 
 function enviarCuentaClienteWhatsApp() {
   const id = Number($("credito-cliente")?.value);
-  const cli = state.clientes.find((c) => c.id === id);
+  const cli = state.clientes.find((c) => Number(c.id) === id);
   if (!cli) {
     alert("Seleccione un cliente primero.");
     return;
@@ -1173,9 +1175,7 @@ function enviarCuentaClienteWhatsApp() {
   );
   const url = tel ? `https://wa.me/51${tel}?text=${msg}` : `https://wa.me/?text=${msg}`;
   window.open(url, "_blank");
-}
-
-function renderizarClientes() {
+}function renderizarClientes() {
   const opcionesCli = state.clientes
     .map((c) => `<option value="${c.id}">${c.nombre}</option>`)
     .join("");
@@ -1862,7 +1862,9 @@ function marcarBotonReporteActivo(tipo) {
     el.classList.toggle("btn-primary", activo);
     el.classList.toggle("btn-outline", !activo);
   });
-}function renderizarReporte(tipo = "ventas") {
+}
+
+function renderizarReporte(tipo = "ventas") {
   state.reporteActual = tipo;
   marcarBotonReporteActivo(tipo);
 
@@ -2131,3 +2133,74 @@ document.addEventListener("DOMContentLoaded", () => {
   recalcularPreviewInventario();
   renderizarCaja();
 });
+
+function normalizarEstadoMelida() {
+  state.productos = Array.isArray(state.productos) ? state.productos : [];
+  state.clientes = Array.isArray(state.clientes) ? state.clientes : [];
+  state.ventas = Array.isArray(state.ventas) ? state.ventas : [];
+  state.gastos = Array.isArray(state.gastos) ? state.gastos : [];
+  state.proveedoresDeudas = Array.isArray(state.proveedoresDeudas) ? state.proveedoresDeudas : [];
+  state.movimientosCredito = Array.isArray(state.movimientosCredito) ? state.movimientosCredito : [];
+  state.cierresCaja = Array.isArray(state.cierresCaja) ? state.cierresCaja : [];
+  state.cajaInicialPorFecha =
+    state.cajaInicialPorFecha && typeof state.cajaInicialPorFecha === "object"
+      ? state.cajaInicialPorFecha
+      : {};
+
+  state.clientes = state.clientes.map((c) => ({
+    ...c,
+    deuda_total: Math.max(0, parseFloat(c.deuda_total) || 0)
+  }));
+}
+
+function importarRespaldoJSON(data) {
+  if (!data || typeof data !== "object") {
+    alert("Archivo de respaldo inválido.");
+    return;
+  }
+  const getArr = (k1, k2) =>
+    Array.isArray(data[k1]) ? data[k1] : Array.isArray(data[k2]) ? data[k2] : null;
+
+  const prod = getArr("cm_productos", "productos");
+  const cli = getArr("cm_clientes", "clientes");
+  const ven = getArr("cm_ventas", "ventas");
+  const gas = getArr("cm_gastos", "gastos");
+  const prov = getArr("cm_proveedores_deudas", "proveedoresDeudas");
+  const mov = getArr("cm_mov_credito", "movimientosCredito");
+  const cierres = getArr("cm_cierres_caja", "cierresCaja");
+
+  if (prod) state.productos = prod;
+  if (cli) state.clientes = cli;
+  if (ven) state.ventas = ven;
+  if (gas) state.gastos = gas;
+  if (prov) state.proveedoresDeudas = prov;
+  if (mov) state.movimientosCredito = mov;
+  if (cierres) state.cierresCaja = cierres;
+
+  const cajaIni = data.cm_caja_inicial || data.cajaInicialPorFecha;
+  if (cajaIni && typeof cajaIni === "object") {
+    state.cajaInicialPorFecha = cajaIni;
+  }
+
+  normalizarEstadoMelida();
+  guardarDatosLocales();
+  actualizarTodaLaVista();
+  alert(
+    `Respaldo cargado:\n• Productos: ${state.productos.length}\n• Clientes: ${state.clientes.length}\n• Ventas: ${state.ventas.length}\n• Mov. Crédito: ${state.movimientosCredito.length}\n• Gastos: ${state.gastos.length}`
+  );
+}
+
+function abrirSelectorRespaldoMelida() {
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = ".json";
+  inp.onchange = async () => {
+    if (!inp.files || !inp.files[0]) return;
+    const txt = await inp.files[0].text();
+    importarRespaldoJSON(JSON.parse(txt));
+  };
+  inp.click();
+}
+
+window.importarRespaldoJSON = importarRespaldoJSON;
+window.abrirSelectorRespaldoMelida = abrirSelectorRespaldoMelida;
