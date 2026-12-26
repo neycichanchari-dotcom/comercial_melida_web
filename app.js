@@ -532,6 +532,11 @@ function calcularEquivalenciaVenta(prod, presentacionVenta, modoVenta) {
       precioSugerido = (modoVenta === "MAYOR" ? precioMayorBulto : precioMenorUnit * contBulto) * 0.5;
       costoSugerido = costoBulto * 0.5;
       break;
+    case "Cuarto de Caja":
+      factorStock = contBulto * 0.25;
+      precioSugerido = (modoVenta === "MAYOR" ? precioMayorBulto : precioMenorUnit * contBulto) * 0.25;
+      costoSugerido = costoBulto * 0.25;
+      break;
     case "Docena":
       factorStock = 12;
       precioSugerido = precioDocena;
@@ -541,6 +546,11 @@ function calcularEquivalenciaVenta(prod, presentacionVenta, modoVenta) {
       factorStock = 6;
       precioSugerido = precioDocena * 0.5;
       costoSugerido = costoUnit * 6;
+      break;
+    case "Cuarto de Docena":
+      factorStock = 3;
+      precioSugerido = precioDocena * 0.25;
+      costoSugerido = costoUnit * 3;
       break;
     case "Kilo":
     case "Unidad":
