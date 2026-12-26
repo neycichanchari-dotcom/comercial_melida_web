@@ -568,6 +568,16 @@ function calcularEquivalenciaVenta(prod, presentacionVenta, modoVenta) {
       precioSugerido = precioMenorUnit * 0.25;
       costoSugerido = costoUnit * 0.25;
       break;
+case "Java":
+              factorStock = contBulto || 1;
+              precioSugerido = (modoVenta === "MAYOR") ? precioMayorBulto : precioMenorUnit * factorStock;
+              costoSugerido = costoBulto || (costoUnit * factorStock);
+              break;
+            case "Casillero":
+              factorStock = (contBulto || 1) * 0.5;
+              precioSugerido = (modoVenta === "MAYOR") ? precioMayorBulto * 0.5 : precioMenorUnit * factorStock;
+              costoSugerido = (costoBulto || (costoUnit * (contBulto || 1))) * 0.5;
+              break;
     case "Ciento":
       factorStock = 100;
       precioSugerido = precioMenorUnit * 100;
