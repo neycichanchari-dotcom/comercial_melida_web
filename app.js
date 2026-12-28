@@ -2315,9 +2315,50 @@ function rellenarTicketProforma(datos = {}) {
     <div>TOTAL: S/ ${total.toFixed(2)}</div>
     <div style="text-align:center;font-weight:400;font-size:11px;margin-top:8px;">¡Gracias por su preferencia!</div>
   `;
-}window.descargarBoletaActualPNG = function () {
-  if (typeof window.descargarTicketPNG === "function") {
-    return window.descargarTicketPNG({});
+window.descargarTicketPNG = async function (datos = {}) {
+  const el = document.getElementById("ticketProforma");
+  if (!el || typeof html2canvas !== "function") {
+    alert("No se encontró el ticket o html2canvas.");
+    return;
   }
-  alert("No está disponible la descarga PNG.");
+
+  const txt = (id) => (document.getElementById(id)?.textContent || "").trim();
+  const filas = Array.from(document.querySelectorAll("#boleta-imprimible tbody tr"));
+  const items = Array.isArray(datos.items) && datos.items.length
+    ? datos.items
+    : filas.map((tr) => {
+        const c = Array.from(tr.querySelectorAll("td")).map((td) => td.textContent.trim());
+        const nombre = c[0] || "";
+        const cantidad = Number((c[1] || "0").replace(/[^\d.]/g, "")) || 0;
+        const precio = Number((c[2] || "0").replace(/[^\d.]/g, "")) || 0;
+        const subtotal = Number((c[3] || "0").replace(/[^\d.]/g, "")) || cantidad * precio;
+        return { cantidad, nombre, precio, subtotal };
+      }).filter((it) => it.nombre && !/agregue productos/i.test(it.nombre));
+
+  const totalCalc = items.reduce((s, it) => s + (Number(it.subtotal) || 0), 0);
+  const numeroRaw = datos.numero || txt("bol-numero") || "0001";
+  const numeroLimpio = numeroRaw.replace(/[^\w-]/g, "") || "0001";
+
+  window.rellenarTicketProforma({
+    numero: numeroRaw,
+    fecha: datos.fecha || txt("bol-fecha"),
+    hora: datos.hora || txt("bol-hora"),
+    cliente: datos.cliente || txt("bol-cliente") || "Público General",
+    direccion: datos.direccion || "Calle Garcilaso 112, Yurimaguas",
+    items,
+    total: datos.total ?? totalCalc
+  });
+
+  const prevDisplay = el.style.display;
+  el.style.display = "block";
+  try {
+    const canvas = await html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+    const a = document.createElement("a");
+    a.download = `Proforma_${numeroLimpio}_Comercial_Melida.png`;
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  } finally {
+    el.style.display = prevDisplay;
+  }
 };
+
