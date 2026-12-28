@@ -2244,27 +2244,32 @@ function rellenarTicketProforma(venta = {}) {
     const el = document.getElementById(id);
     if (el && val !== undefined && val !== null) el.textContent = String(val);
   };
-
-  setTxt("tkNumero", venta.numero || venta.id || state.ultimaBoleta || "0041");
+setTxt("tkNumero", venta.numero || venta.id || state.ultimaBoleta || "");
   setTxt("tkFecha", venta.fecha || new Date().toLocaleDateString("es-PE"));
   setTxt("tkHora", venta.hora || new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }));
-  setTxt("tkCliente", venta.cliente || "Cliente");
-  setTxt("tkDireccion", venta.direccion || "Yurimaguas");
+  setTxt("tkCliente", venta.cliente || "Público General");
+  setTxt("tkDireccion", venta.direccion || "");
 
   const tbody = document.getElementById("tkItems");
   if (tbody && Array.isArray(venta.items)) {
     tbody.innerHTML = venta.items.map((it) => {
-      const cant = Number(it.cantidad || 0);
-      const pu = Number(it.precio || it.precioUnitario || 0);
-      const sub = Number(it.subtotal || cant * pu);
-      return `<tr>
-        <td>${cant}</td>
-        <td>${it.nombre || it.descripcion || ""}</td>
-        <td style="text-align:right;">${pu.toFixed(2)}</td>
-        <td style="text-align:right;">${sub.toFixed(2)}</td>
-      </tr>`;
+      const cant = Number(it.cantidad ?? it.cant ?? 0);
+      const pres = String(it.presentacion || it.modo || it.unidad || "").trim();
+      const nombreBase = String(it.nombre || it.descripcion || "").trim();
+      const desc = pres ? `${nombreBase} <small>(${pres})</small>` : nombreBase;
+      const pu = Number(it.precio ?? it.precioUnitario ?? 0);
+      const sub = Number(it.subtotal ?? cant * pu);
+      return `
+        <tr>
+          <td>${cant}</td>
+          <td>${desc}</td>
+          <td style="text-align:right;">S/ ${pu.toFixed(2)}</td>
+          <td style="text-align:right;">S/ ${sub.toFixed(2)}</td>
+        </tr>
+      `;
     }).join("");
   }
+ 
 
   if (venta.total !== undefined) {
     setTxt("tkTotal", Number(venta.total).toFixed(2));
