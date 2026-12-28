@@ -2381,7 +2381,7 @@ const dirInput = (document.getElementById("dir-proforma-custom")?.value || "").t
       getTxt("bol-hora") ||
       (typeof obtenerFechaHoraActual === "function" ? obtenerFechaHoraActual().hora : ""),
     cliente: getTxt("bol-cliente") || "Público General",
-    direccion: "Calle Garcilaso 112, Yurimaguas",
+    direccion: direccionProforma,
     items,
     total
   };
