@@ -2422,3 +2422,48 @@ const dirInput = (document.getElementById("dir-proforma-custom")?.value || "").t
     el.style.display = prevDisplay;
   }
 };
+async function registrarMovimientoKardex({
+  productoId,
+  productoNombre,
+  tipo,
+  cantidad,
+  stockAnterior,
+  stockNuevo,
+  motivo = "",
+  referencia = ""
+}) {
+  try {
+    if (typeof sb === "undefined" || !sb || typeof sb.from !== "function") {
+      console.warn("Kárdex: sb no disponible.");
+      return;
+    }
+
+    const cantNum = Number(cantidad);
+    if (!cantNum || cantNum <= 0) return;
+
+    const email =
+      (typeof state !== "undefined" && state.usuario?.email) ||
+      "usermelida@13.com";
+
+    const { error } = await sb.from("kardex_movimientos").insert([
+      {
+        producto_id: String(productoId ?? productoNombre ?? "sin-id"),
+        producto_nombre: String(productoNombre ?? "Producto"),
+        tipo: String(tipo || "AJUSTE").toUpperCase(),
+        cantidad: cantNum,
+        stock_anterior: Number(stockAnterior ?? 0),
+        stock_nuevo: Number(stockNuevo ?? 0),
+        motivo: motivo || null,
+        referencia: referencia || null,
+        usuario_email: email
+      }
+    ]);
+
+    if (error) {
+      console.error("Error registrando Kárdex:", error);
+    }
+  } catch (err) {
+    console.error("Fallo silencioso en Kárdex:", err);
+  }
+}
+window.registrarMovimientoKardex = registrarMovimientoKardex;
