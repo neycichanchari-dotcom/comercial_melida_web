@@ -2315,4 +2315,9 @@ function rellenarTicketProforma(datos = {}) {
     <div>TOTAL: S/ ${total.toFixed(2)}</div>
     <div style="text-align:center;font-weight:400;font-size:11px;margin-top:8px;">¡Gracias por su preferencia!</div>
   `;
-}
+}window.descargarBoletaActualPNG = function () {
+  if (typeof window.descargarTicketPNG === "function") {
+    return window.descargarTicketPNG({});
+  }
+  alert("No está disponible la descarga PNG.");
+};
