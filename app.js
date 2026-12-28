@@ -2315,22 +2315,33 @@ function rellenarTicketProforma(datos = {}) {
     <div>TOTAL: S/ ${total.toFixed(2)}</div>
     <div style="text-align:center;font-weight:400;font-size:11px;margin-top:8px;">¡Gracias por su preferencia!</div>
   `;
-}window.descargarBoletaActualPNG = function () {
+}window.descargarBoletaActualPNG = async function () {
+  const el = document.getElementById("ticketProforma");
+  if (!el || typeof html2canvas !== "function") {
+    alert("No se encontró el ticket o html2canvas.");
+    return;
+  }
+
   const getTxt = (id) => (document.getElementById(id)?.textContent || "").trim();
-  const carrito = typeof state !== "undefined" && Array.isArray(state.carritoVenta) && state.carritoVenta.length
-    ? state.carritoVenta
-    : (typeof state !== "undefined" && state.ultimaBoleta?.items) || [];
+  const carrito =
+    typeof state !== "undefined" && Array.isArray(state.carritoVenta) && state.carritoVenta.length
+      ? state.carritoVenta
+      : (typeof state !== "undefined" && state.ultimaBoleta?.items) || [];
 
   const numero =
     getTxt("bol-numero") ||
     (typeof obtenerSiguienteNumeroBoleta === "function" ? obtenerSiguienteNumeroBoleta() : "") ||
     "0001";
+  const numeroLimpio = String(numero).replace(/[^\w-]/g, "") || "0001";
 
   const items = carrito.map((it) => ({
     cantidad: Number(it.cantidad ?? it.cant ?? 1) || 1,
     nombre: it.nombre || it.descripcion || it.producto || "Producto",
     precio: Number(it.precio ?? it.precioUnitario ?? it.subtotal ?? 0) || 0,
-    subtotal: Number(it.subtotal ?? ((Number(it.cantidad ?? 1) || 1) * (Number(it.precio ?? 0) || 0))) || 0
+    subtotal:
+      Number(
+        it.subtotal ?? (Number(it.cantidad ?? 1) || 1) * (Number(it.precio ?? 0) || 0)
+      ) || 0
   }));
 
   const total =
@@ -2339,8 +2350,12 @@ function rellenarTicketProforma(datos = {}) {
 
   const datosActuales = {
     numero,
-    fecha: getTxt("bol-fecha") || (typeof obtenerFechaHoraActual === "function" ? obtenerFechaHoraActual().fecha : ""),
-    hora: getTxt("bol-hora") || (typeof obtenerFechaHoraActual === "function" ? obtenerFechaHoraActual().hora : ""),
+    fecha:
+      getTxt("bol-fecha") ||
+      (typeof obtenerFechaHoraActual === "function" ? obtenerFechaHoraActual().fecha : ""),
+    hora:
+      getTxt("bol-hora") ||
+      (typeof obtenerFechaHoraActual === "function" ? obtenerFechaHoraActual().hora : ""),
     cliente: getTxt("bol-cliente") || "Público General",
     direccion: "Calle Garcilaso 112, Yurimaguas",
     items,
@@ -2350,8 +2365,20 @@ function rellenarTicketProforma(datos = {}) {
   if (typeof window.rellenarTicketProforma === "function") {
     window.rellenarTicketProforma(datosActuales);
   }
-  if (typeof window.descargarTicketPNG === "function") {
-    return window.descargarTicketPNG(datosActuales);
+
+  const prevDisplay = el.style.display;
+  el.style.display = "block";
+  try {
+    const canvas = await html2canvas(el, {
+      scale: 2,
+      backgroundColor: "#ffffff",
+      useCORS: true
+    });
+    const a = document.createElement("a");
+    a.download = `Proforma_${numeroLimpio}_Comercial_Melida.png`;
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  } finally {
+    el.style.display = prevDisplay;
   }
-  alert("No está disponible la descarga PNG.");
 };
