@@ -2301,14 +2301,28 @@ function rellenarTicketProforma(datos = {}) {
     <div><strong>Cliente:</strong> ${cliente}</div>
     <div><strong>Dirección:</strong> ${direccion}</div>
   `;
-
-  itemsEl.innerHTML = items.length
-    ? items.map((it) => `
-        <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px;">
-          <span style="flex:1;">${it.cantidad} x ${it.nombre}</span>
-          <span style="white-space:nowrap;">S/ ${Number(it.precio || 0).toFixed(2)} | <strong>S/ ${Number(it.subtotal || 0).toFixed(2)}</strong></span>
-        </div>
-      `).join("")
+itemsEl.innerHTML = items.length
+    ? `
+      <div style="display:grid;grid-template-columns:1.6fr 0.6fr 0.9fr 0.9fr;gap:4px;font-weight:700;font-size:10px;border-bottom:1px dashed #333;padding-bottom:4px;margin-bottom:4px;">
+        <span>Descripción</span>
+        <span style="text-align:center;">Cant.</span>
+        <span style="text-align:right;">P. Unit.</span>
+        <span style="text-align:right;">Importe</span>
+      </div>
+      ${items.map((it) => {
+        const cant = Number(it.cantidad ?? 1) || 1;
+        const pUnit = Number(it.precio ?? 0) || 0;
+        const importe = Number(it.subtotal ?? cant * pUnit) || 0;
+        return `
+          <div style="display:grid;grid-template-columns:1.6fr 0.6fr 0.9fr 0.9fr;gap:4px;font-size:10.5px;margin-bottom:4px;align-items:start;">
+            <span style="word-break:break-word;">${it.nombre || "Producto"}</span>
+            <span style="text-align:center;white-space:nowrap;">${cant}</span>
+            <span style="text-align:right;white-space:nowrap;">S/ ${pUnit.toFixed(2)}</span>
+            <span style="text-align:right;white-space:nowrap;"><strong>S/ ${importe.toFixed(2)}</strong></span>
+          </div>
+        `;
+      }).join("")}
+    `
     : `<div>Sin productos en la boleta</div>`;
 
   totalEl.innerHTML = `
