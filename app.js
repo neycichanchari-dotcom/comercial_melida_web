@@ -2281,47 +2281,38 @@ async function descargarTicketPNG() {
     nodo.style.display = prevDisplay || "none";
   }
 }
+function rellenarTicketProforma(datos = {}) {
+  const metaEl = document.getElementById("ticketMeta");
+  const itemsEl = document.getElementById("ticketItems");
+  const totalEl = document.getElementById("ticketTotal");
+  if (!metaEl || !itemsEl || !totalEl) return;
 
-window.rellenarTicketProforma = rellenarTicketProforma;
-window.descargarTicketPNG = descargarTicketPNG;
-function descargarBoletaActualPNG() {
-  const txt = (id) => (document.getElementById(id)?.textContent || "").trim();
-  const filas = Array.from(document.querySelectorAll("#boleta-imprimible tbody tr"));
+  const numero = datos.numero || "0001";
+  const fecha = datos.fecha || new Date().toLocaleDateString("es-PE");
+  const hora = datos.hora || new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+  const cliente = datos.cliente || "Público General";
+  const direccion = datos.direccion || "Calle Garcilaso 112, Yurimaguas";
+  const items = Array.isArray(datos.items) ? datos.items : [];
+  const total = Number(datos.total) || 0;
 
-  const items = filas.map((tr) => {
-    const celdas = Array.from(tr.querySelectorAll("td")).map((td) => td.textContent.trim());
-    const nombre = celdas[0] || "";
-    const cantidad = Number((celdas[1] || "0").replace(/[^0-9.]/g, "")) || 0;
-    const precio = Number((celdas[2] || "0").replace(/[^0-9.]/g, "")) || 0;
-    const subtotal = Number((celdas[3] || "0").replace(/[^0-9.]/g, "")) || cantidad * precio;
-    return { cantidad, nombre, precio, subtotal };
-  }).filter((it) => it.nombre || it.subtotal > 0);
+  metaEl.innerHTML = `
+    <div><strong>PROFORMA N°:</strong> ${numero}</div>
+    <div><strong>Fecha:</strong> ${fecha} &nbsp; <strong>Hora:</strong> ${hora}</div>
+    <div><strong>Cliente:</strong> ${cliente}</div>
+    <div><strong>Dirección:</strong> ${direccion}</div>
+  `;
 
-  const totalTexto = Array.from(document.querySelectorAll("#boleta-imprimible tr"))
-    .find((tr) => /total/i.test(tr.textContent));
-  const totalMatch = totalTexto?.textContent.match(/([0-9]+(?:[.,][0-9]{1,2})?)\s*$/);
-  const total = totalMatch ? Number(totalMatch[1].replace(",", ".")) : items.reduce((acc, it) => acc + it.subtotal, 0);
+  itemsEl.innerHTML = items.length
+    ? items.map((it) => `
+        <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px;">
+          <span style="flex:1;">${it.cantidad} x ${it.nombre}</span>
+          <span style="white-space:nowrap;">S/ ${Number(it.precio || 0).toFixed(2)} | <strong>S/ ${Number(it.subtotal || 0).toFixed(2)}</strong></span>
+        </div>
+      `).join("")
+    : `<div>Sin productos en la boleta</div>`;
 
-  const clienteRaw = Array.from(document.querySelectorAll("#boleta-imprimible *"))
-    .map((el) => el.textContent || "")
-    .find((t) => /cliente\s*:/i.test(t) && t.length < 120);
-  const cliente = clienteRaw ? clienteRaw.replace(/.*cliente\s*:\s*/i, "").trim() : "Público General";
-
-  if (typeof rellenarTicketProforma === "function") {
-    rellenarTicketProforma({
-      numero: txt("bol-numero") || "0001",
-      fecha: txt("bol-fecha"),
-      hora: txt("bol-hora"),
-      cliente,
-      direccion: "Calle Garcilaso 112, Yurimaguas",
-      items,
-      total
-    });
-  }
-
-  if (typeof descargarTicketPNG === "function") {
-    descargarTicketPNG();
-  }
+  totalEl.innerHTML = `
+    <div>TOTAL: S/ ${total.toFixed(2)}</div>
+    <div style="text-align:center;font-weight:400;font-size:11px;margin-top:8px;">¡Gracias por su preferencia!</div>
+  `;
 }
-
-window.descargarBoletaActualPNG = descargarBoletaActualPNG;
