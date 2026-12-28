@@ -2316,8 +2316,42 @@ function rellenarTicketProforma(datos = {}) {
     <div style="text-align:center;font-weight:400;font-size:11px;margin-top:8px;">¡Gracias por su preferencia!</div>
   `;
 }window.descargarBoletaActualPNG = function () {
+  const getTxt = (id) => (document.getElementById(id)?.textContent || "").trim();
+  const carrito = typeof state !== "undefined" && Array.isArray(state.carritoVenta) && state.carritoVenta.length
+    ? state.carritoVenta
+    : (typeof state !== "undefined" && state.ultimaBoleta?.items) || [];
+
+  const numero =
+    getTxt("bol-numero") ||
+    (typeof obtenerSiguienteNumeroBoleta === "function" ? obtenerSiguienteNumeroBoleta() : "") ||
+    "0001";
+
+  const items = carrito.map((it) => ({
+    cantidad: Number(it.cantidad ?? it.cant ?? 1) || 1,
+    nombre: it.nombre || it.descripcion || it.producto || "Producto",
+    precio: Number(it.precio ?? it.precioUnitario ?? it.subtotal ?? 0) || 0,
+    subtotal: Number(it.subtotal ?? ((Number(it.cantidad ?? 1) || 1) * (Number(it.precio ?? 0) || 0))) || 0
+  }));
+
+  const total =
+    parseFloat((getTxt("bol-total") || "0").replace(/[^\d.]/g, "")) ||
+    items.reduce((s, it) => s + it.subtotal, 0);
+
+  const datosActuales = {
+    numero,
+    fecha: getTxt("bol-fecha") || (typeof obtenerFechaHoraActual === "function" ? obtenerFechaHoraActual().fecha : ""),
+    hora: getTxt("bol-hora") || (typeof obtenerFechaHoraActual === "function" ? obtenerFechaHoraActual().hora : ""),
+    cliente: getTxt("bol-cliente") || "Público General",
+    direccion: "Calle Garcilaso 112, Yurimaguas",
+    items,
+    total
+  };
+
+  if (typeof window.rellenarTicketProforma === "function") {
+    window.rellenarTicketProforma(datosActuales);
+  }
   if (typeof window.descargarTicketPNG === "function") {
-    return window.descargarTicketPNG({});
+    return window.descargarTicketPNG(datosActuales);
   }
   alert("No está disponible la descarga PNG.");
 };
