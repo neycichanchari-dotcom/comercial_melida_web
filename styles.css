@@ -599,6 +599,12 @@ select:focus {
   flex-direction: column;
   align-items: center;
   text-align: center;
+.boleta-card.modo-ticket .boleta-meta,
+.boleta-card.modo-ticket .ticket-meta,
+#ticketProforma #ticketMeta {
+  text-align: left;
+}
+
 }
 
 .boleta-card.modo-ticket .boleta-box-doc,
