@@ -7,6 +7,8 @@
 
   <!-- Estilos separados -->
   <link rel="stylesheet" href="styles.css" />
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
 
   <!-- Ajuste continuo y centrado para tiquetera sin cortes -->
   <style>
@@ -787,6 +789,8 @@
             <button type="button" id="btn-export-excel" class="btn btn-success">Exportar Excel</button>
             <button type="button" id="btn-export-csv" class="btn btn-outline">Exportar CSV</button>
             <button type="button" id="btn-export-pdf" class="btn btn-primary">Exportar PDF</button>
+            <button type="button" class="btn btn-outline" onclick="descargarTicketPNG()">Descargar tiquetera (PNG)</button>
+            <button type="button" class="btn btn-outline" onclick="window.print()">Imprimir tiquetera</button>
           </div>
         </div>
 
@@ -802,6 +806,37 @@
       </section>
     </main>
   </div>
+<div id="ticketProforma" style="display:none;width:302px;padding:12px;background:#fff;color:#111;font-family:'Courier New',monospace;font-size:12px;">
+  <div style="text-align:center;">
+    <img src="logo canasta.jpeg" alt="Comercial Melida" style="max-width:72px;filter:grayscale(100%) contrast(140%);">
+    <div style="font-weight:700;font-size:14px;">COMERCIAL MELIDA</div>
+    <div>Calle Garcilaso 112</div>
+    <div>Alto Amazonas, Yurimaguas</div>
+    <div>Cel. 944 850 197</div>
+  </div>
+  <hr style="border:none;border-top:1px dashed #000;margin:8px 0;">
+  <div><strong>PROFORMA N°</strong> <span id="tkNumero">0041</span></div>
+  <div>Fecha: <span id="tkFecha">28/12/2026</span> · Hora: <span id="tkHora">11:17</span></div>
+  <div>Cliente: <span id="tkCliente">Sonia</span></div>
+  <div>Dirección: <span id="tkDireccion">Bote Palito</span></div>
+  <hr style="border:none;border-top:1px dashed #000;margin:8px 0;">
+  <table style="width:100%;border-collapse:collapse;font-size:11px;">
+    <thead>
+      <tr>
+        <th style="text-align:left;">Cant</th>
+        <th style="text-align:left;">Descripción</th>
+        <th style="text-align:right;">P.U.</th>
+        <th style="text-align:right;">Total</th>
+      </tr>
+    </thead>
+    <tbody id="tkItems"></tbody>
+  </table>
+  <hr style="border:none;border-top:1px dashed #000;margin:8px 0;">
+  <div style="text-align:right;font-weight:700;font-size:13px;">
+    TOTAL: S/ <span id="tkTotal">0.00</span>
+  </div>
+  <div style="text-align:center;margin-top:8px;">¡Gracias por su preferencia!</div>
+</div>
 
   <!-- Lógica principal de la aplicación -->
   <script src="app.js"></script>
