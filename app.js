@@ -805,17 +805,33 @@ async function guardarVenta() {
   for (const item of state.carritoVenta) {
     const prod = state.productos.find((p) => Number(p.id) === Number(item.productoId));
     if (prod) {
-      prod.stock = Math.max(0, (parseFloat(prod.stock) || 0) - item.descuentoStock);
+      const stockAnterior = parseFloat(prod.stock) || 0;
+      const cantSalida = parseFloat(item.descuentoStock) || 0;
+      prod.stock = Math.max(0, stockAnterior - cantSalida);
+
       if (sb && navigator.onLine) {
         try {
           await sb.from("productos").update({ stock: prod.stock }).eq("id", prod.id);
+
+          if (typeof registrarMovimientoKardex === "function") {
+            await registrarMovimientoKardex({
+              productoId: prod.id,
+              productoNombre: prod.nombre || item.nombre || "Producto",
+              tipo: "SALIDA",
+              cantidad: cantSalida,
+              stockAnterior,
+              stockNuevo: prod.stock,
+              motivo: `Venta (${condicion}) - ${nombreCliente}`,
+              referencia: `BOLETA-${numero}`
+            });
+          }
         } catch (err) {
           console.warn("Stock actualizado en local:", err);
         }
       }
     }
   }
-
+  
   if (condicion === "Credito" && clienteObj) {
     clienteObj.deuda_total = (parseFloat(clienteObj.deuda_total) || 0) + total;
     clienteObj.ultimo_movimiento = `Venta Boleta N° ${numero} (${formatoMoneda(total)})`;
