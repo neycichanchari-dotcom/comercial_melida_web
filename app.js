@@ -2328,7 +2328,14 @@ itemsEl.innerHTML = items.length
   totalEl.innerHTML = `
     <div>TOTAL: S/ ${total.toFixed(2)}</div>
     <div style="text-align:center;font-weight:400;font-size:11px;margin-top:8px;">¡Gracias por su preferencia!</div>
-  `;
+  `;window.editarDireccionProforma = function () {
+  const input = document.getElementById("dir-proforma-custom");
+  const actual = input?.value || "Calle Garcilaso 112, Loreto, Alto Amazonas, Yurimaguas";
+  const nueva = prompt("Dirección para la proforma PNG:", actual);
+  if (nueva === null) return;
+  if (input) input.value = nueva.trim();
+};
+
 }window.descargarBoletaActualPNG = async function () {
   const el = document.getElementById("ticketProforma");
   if (!el || typeof html2canvas !== "function") {
@@ -2347,6 +2354,9 @@ itemsEl.innerHTML = items.length
     (typeof obtenerSiguienteNumeroBoleta === "function" ? obtenerSiguienteNumeroBoleta() : "") ||
     "0001";
   const numeroLimpio = String(numero).replace(/[^\w-]/g, "") || "0001";
+const dirInput = (document.getElementById("dir-proforma-custom")?.value || "").trim();
+  const direccionProforma = dirInput || "Calle Garcilaso 112, Loreto, Alto Amazonas, Yurimaguas";
+
 
   const items = carrito.map((it) => ({
     cantidad: Number(it.cantidad ?? it.cant ?? 1) || 1,
