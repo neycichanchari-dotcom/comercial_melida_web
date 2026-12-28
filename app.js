@@ -2466,4 +2466,82 @@ async function registrarMovimientoKardex({
     console.error("Fallo silencioso en Kárdex:", err);
   }
 }
-window.registrarMovimientoKardex = registrarMovimientoKardex;
+window.registrarMovimientoKardex = registrarMovimientoKardex;let kardexCache = [];
+
+window.abrirModalKardex = function () {
+  const modal = document.getElementById("modal-kardex");
+  if (!modal) return;
+  modal.style.display = "flex";
+  cargarKardexDesdeSupabase();
+};
+
+window.cerrarModalKardex = function () {
+  const modal = document.getElementById("modal-kardex");
+  if (modal) modal.style.display = "none";
+};
+
+window.cargarKardexDesdeSupabase = async function () {
+  const tbody = document.getElementById("kardex-tbody");
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:16px;">Cargando movimientos...</td></tr>';
+
+  try {
+    const clienteSupabase = typeof sb !== "undefined" && sb ? sb : window.supabaseClient || window.sb;
+    if (!clienteSupabase) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:16px;">Sin conexión a Supabase.</td></tr>';
+      return;
+    }
+
+    const { data, error } = await clienteSupabase
+      .from("kardex_movimientos")
+      .select("*")
+      .order("creado_en", { ascending: false })
+      .limit(200);
+
+    if (error) throw error;
+    kardexCache = Array.isArray(data) ? data : [];
+    filtrarKardexLocal();
+  } catch (err) {
+    console.error("Error cargando Kárdex:", err);
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:16px; color:#dc2626;">Error al cargar movimientos.</td></tr>';
+  }
+};
+
+window.filtrarKardexLocal = function () {
+  const tbody = document.getElementById("kardex-tbody");
+  if (!tbody) return;
+
+  const q = (document.getElementById("kardex-buscar")?.value || "").trim().toLowerCase();
+  const tipo = (document.getElementById("kardex-tipo")?.value || "").trim().toUpperCase();
+
+  const filtrados = kardexCache.filter((m) => {
+    const matchTipo = !tipo || String(m.tipo || "").toUpperCase() === tipo;
+    const texto = `${m.producto_nombre || ""} ${m.motivo || ""} ${m.referencia || ""}`.toLowerCase();
+    const matchTexto = !q || texto.includes(q);
+    return matchTipo && matchTexto;
+  });
+
+  if (filtrados.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:16px;">No hay movimientos para mostrar.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtrados
+    .map((m) => {
+      const fecha = m.creado_en ? new Date(m.creado_en).toLocaleString("es-PE") : "-";
+      const colorTipo =
+        m.tipo === "ENTRADA" ? "#16a34a" : m.tipo === "SALIDA" ? "#dc2626" : "#d97706";
+      return `
+        <tr>
+          <td style="padding:7px; border:1px solid #cbd5e1; white-space:nowrap;">${fecha}</td>
+          <td style="padding:7px; border:1px solid #cbd5e1;"><strong>${m.producto_nombre || "Producto"}</strong></td>
+          <td style="padding:7px; border:1px solid #cbd5e1; color:${colorTipo}; font-weight:700;">${m.tipo || ""}</td>
+          <td style="padding:7px; border:1px solid #cbd5e1; text-align:right;">${Number(m.cantidad || 0)}</td>
+          <td style="padding:7px; border:1px solid #cbd5e1; text-align:right;">${Number(m.stock_anterior || 0)}</td>
+          <td style="padding:7px; border:1px solid #cbd5e1; text-align:right;"><strong>${Number(m.stock_nuevo || 0)}</strong></td>
+          <td style="padding:7px; border:1px solid #cbd5e1;">${[m.motivo, m.referencia].filter(Boolean).join(" | ") || "-"}</td>
+        </tr>
+      `;
+    })
+    .join("");
+};
