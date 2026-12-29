@@ -709,12 +709,15 @@ function agregarItemCarrito() {
   }
 
   const cant = parseFloat($("venta-cantidad")?.value) || 0;
-  let factor = calcularEquivalenciaVenta(prod, pres, state.modoVenta).factorStock;
-  const esHuevosCarrito = String(prod.nombre || "").toUpperCase().includes("HUEVOS");
-const presCarrito = String(pres || "").toLowerCase();
+  const presActual = (typeof pres !== "undefined" && pres)
+  ? pres
+  : ($("venta-presentacion")?.value || "Unidad");
+let factor = calcularEquivalenciaVenta(prod, presActual, state.modoVenta).factorStock;
+const esHuevosCarrito = String(prod?.nombre || "").toUpperCase().includes("HUEVOS");
+const presCarrito = String(presActual).toLowerCase();
 if (esHuevosCarrito && presCarrito.includes("casillero")) factor = 30;
 if (esHuevosCarrito && presCarrito.includes("java")) factor = 360;
- 
+  
 
   const costo = parseFloat($("venta-precio-compra")?.value) || 0;
   const precio = parseFloat($("venta-precio-venta")?.value) || 0;
