@@ -2784,6 +2784,18 @@ document.getElementById("mk-producto").value = "";
     const precioInput =
       document.getElementById("venta-precio") ||
       document.querySelector("input[id*='precio-unit'], input[id*='precio_unit']");
+      const nombreProd = String(prod?.nombre || prod?.name || textoPres || '').toUpperCase();
+const presNorm = String(textoPres || '').toLowerCase();
+
+if (nombreProd.includes('HUEVOS') && presNorm.includes('casillero')) {
+  cfg.factorUnidades = 30;
+  cfg.precioUnitario = 13.00;
+}
+
+if (nombreProd.includes('HUEVOS') && presNorm.includes('java')) {
+  cfg.factorUnidades = 360;
+  cfg.precioUnitario = 240.00;
+}
 
     const cant = Math.max(1, Number(cantInput?.value || 1));
     if (precioInput && cfg.precioUnitario > 0) {
