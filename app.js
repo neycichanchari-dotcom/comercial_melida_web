@@ -735,7 +735,7 @@ if (esHuevosCarrito && presCarrito.includes("java")) factor = 360;
     productoId: prod.id,
     descripcion: prod.nombre,
     modo: state.modoVenta,
-    presentacion: pres,
+    presentacion: presActual,
     cantidad: cant,
     precioUnitario: precio,
     subtotal,
