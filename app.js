@@ -2427,39 +2427,45 @@ const dirInput = (document.getElementById("dir-proforma-custom")?.value || "").t
     el.style.display = prevDisplay;
   }
 };
+
 async function registrarMovimientoKardex({
   productoId,
   productoNombre,
+  producto_nombre,
   tipo,
   cantidad,
+  unidad,
+  ubicacion,
   stockAnterior,
   stockNuevo,
   motivo = "",
   referencia = ""
 }) {
+  
   try {
     if (typeof sb === "undefined" || !sb || typeof sb.from !== "function") {
       console.warn("Kárdex: sb no disponible.");
       return;
     }
-
+ 
     const cantNum = Number(cantidad);
     if (!cantNum || cantNum <= 0) return;
 
     const email =
       (typeof state !== "undefined" && state.usuario?.email) ||
       "usermelida@13.com";
-
+const nombreFinal = productoNombre ?? producto_nombre ?? "Producto";
     const { error } = await sb.from("kardex_movimientos").insert([
       {
-        producto_id: String(productoId ?? productoNombre ?? "sin-id"),
-        producto_nombre: String(productoNombre ?? "Producto"),
+        producto_id: String(productoId ?? nombreFinal ?? "sin-id"),
+        producto_nombre: String(nombreFinal),
         tipo: String(tipo || "AJUSTE").toUpperCase(),
         cantidad: cantNum,
         stock_anterior: Number(stockAnterior ?? 0),
         stock_nuevo: Number(stockNuevo ?? 0),
         motivo: motivo || null,
-        referencia: referencia || null,
+       referencia: [ubicacion, unidad, referencia].filter(Boolean).join(" | ") || null,
+        
         usuario_email: email
       }
     ]);
@@ -2518,35 +2524,301 @@ window.filtrarKardexLocal = function () {
 
   const q = (document.getElementById("kardex-buscar")?.value || "").trim().toLowerCase();
   const tipo = (document.getElementById("kardex-tipo")?.value || "").trim().toUpperCase();
+  const ubicacion = (document.getElementById("kardex-ubicacion")?.value || "").trim();
 
   const filtrados = kardexCache.filter((m) => {
+const partesRef = String(m.referencia || "").split("|").map((s) => s.trim());
+const ubicacionMostrar = m.ubicacion || partesRef[0] || "Tabique A";
+const unidadMostrar = m.unidad || partesRef[1] || "unid.";
+
     const matchTipo = !tipo || String(m.tipo || "").toUpperCase() === tipo;
-    const texto = `${m.producto_nombre || ""} ${m.motivo || ""} ${m.referencia || ""}`.toLowerCase();
+    const ubMov = String(m.ubicacion || "Tabique A").trim();
+    const matchUbicacion = !ubicacion || ubMov === ubicacion;
+    const texto = `${m.producto_nombre || ""} ${ubMov} ${m.motivo || ""} ${m.referencia || ""}`.toLowerCase();
     const matchTexto = !q || texto.includes(q);
-    return matchTipo && matchTexto;
+    return matchTipo && matchUbicacion && matchTexto;
   });
 
   if (filtrados.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:16px;">No hay movimientos para mostrar.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:16px;">Sin movimientos para ese filtro.</td></tr>';
     return;
   }
 
-  tbody.innerHTML = filtrados
-    .map((m) => {
-      const fecha = m.creado_en ? new Date(m.creado_en).toLocaleString("es-PE") : "-";
-      const colorTipo =
-        m.tipo === "ENTRADA" ? "#16a34a" : m.tipo === "SALIDA" ? "#dc2626" : "#d97706";
-      return `
-        <tr>
-          <td style="padding:7px; border:1px solid #cbd5e1; white-space:nowrap;">${fecha}</td>
-          <td style="padding:7px; border:1px solid #cbd5e1;"><strong>${m.producto_nombre || "Producto"}</strong></td>
-          <td style="padding:7px; border:1px solid #cbd5e1; color:${colorTipo}; font-weight:700;">${m.tipo || ""}</td>
-          <td style="padding:7px; border:1px solid #cbd5e1; text-align:right;">${Number(m.cantidad || 0)}</td>
-          <td style="padding:7px; border:1px solid #cbd5e1; text-align:right;">${Number(m.stock_anterior || 0)}</td>
-          <td style="padding:7px; border:1px solid #cbd5e1; text-align:right;"><strong>${Number(m.stock_nuevo || 0)}</strong></td>
-          <td style="padding:7px; border:1px solid #cbd5e1;">${[m.motivo, m.referencia].filter(Boolean).join(" | ") || "-"}</td>
-        </tr>
-      `;
-    })
-    .join("");
+  tbody.innerHTML = filtrados.map((m) => {
+  const partesRef = String(m.referencia || "").split("|").map((s) => s.trim());
+  const ubMov = (partesRef.length >= 2 ? partesRef[0] : "") || m.ubicacion || "Tabique A";
+  const unidad = (partesRef.length >= 2 ? partesRef[1] : "") || m.unidad || "unid.";
+
+  const fechaRaw = m.creado_en || m.created_at || "";
+  const fecha = fechaRaw ? new Date(fechaRaw).toLocaleString("es-PE") : "";
+  const cant = Number(m.cantidad ?? 0);
+  const ant = Number(m.stock_anterior ?? 0);
+  const nuevo = Number(m.stock_nuevo ?? 0);
+  const motivo = m.motivo || m.referencia || "";
+
+  return `
+    <tr>
+      <td>${fecha}</td>
+      <td>${m.producto_nombre || ""}</td>
+      <td>${m.tipo || ""}</td>
+      <td>${ubMov}</td>
+      <td style="text-align:right;">${cant} ${unidad}</td>
+      <td style="text-align:right;">${ant} ${unidad}</td>
+      <td style="text-align:right;"><strong>${nuevo} ${unidad}</strong></td>
+      <td>${motivo}</td>
+    </tr>
+  `;
+}).join("");
+};window.abrirModalMovimientoKardex = function () {
+  const m = document.getElementById("modal-mov-kardex");
+  if (!m) {
+    alert("No se encontró #modal-mov-kardex en index.html");
+    return;
+  }
+  m.style.display = "flex";
 };
+
+window.cerrarModalMovimientoKardex = function () {
+  const m = document.getElementById("modal-mov-kardex");
+  if (m) m.style.display = "none";
+};
+
+window.guardarMovimientoKardex = async function () {
+  const producto = (document.getElementById("mk-producto")?.value || "").trim();
+  const tipo = document.getElementById("mk-tipo")?.value || "ENTRADA";
+  const unidad = document.getElementById("mk-unidad")?.value || "unid.";
+  const ubicacion = document.getElementById("mk-ubicacion")?.value || "Tabique A";
+  const cantidad = Number(document.getElementById("mk-cantidad")?.value || 0);
+  const motivo = (document.getElementById("mk-motivo")?.value || "").trim() || "Movimiento manual";
+
+  if (!producto || cantidad <= 0) {
+    alert("Completa el producto y una cantidad mayor a 0.");
+    return;
+  }
+
+  if (typeof window.registrarMovimientoKardex === "function") {
+    await window.registrarMovimientoKardex({
+      producto_nombre: producto,
+      tipo,
+      unidad,
+      ubicacion,
+      cantidad,
+      motivo
+    });
+  } else {
+    const cliente =
+      typeof clienteSupabase !== "undefined"
+        ? clienteSupabase
+        : (window.supabaseClient || window.sb);
+    if (!cliente) {
+      alert("No hay conexión con Supabase.");
+      return;
+    }
+    const { error } = await cliente.from("kardex_movimientos").insert([{
+      producto_nombre: producto,
+      tipo,
+      unidad,
+      ubicacion,
+      cantidad,
+      motivo
+    }]);
+    if (error) {
+      console.error("Error guardando Kárdex:", error);
+      alert("No se pudo guardar el movimiento.");
+      return;
+    }
+  }
+document.getElementById("mk-producto").value = "";
+  document.getElementById("mk-cantidad").value = "";
+  document.getElementById("mk-motivo").value = "";
+
+  window.cerrarModalMovimientoKardex();
+  if (typeof window.cargarKardexDesdeSupabase === "function") {
+    await window.cargarKardexDesdeSupabase();
+  }
+};
+// === PRESENTACIÓN A VENDER: PRECIO Y DESCUENTO DINÁMICO ===
+(function () {
+  function normalizarTexto(txt) {
+    return String(txt || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
+  }
+
+  function obtenerProductoSeleccionado() {
+    const selProd =
+      document.getElementById("venta-producto") ||
+      document.querySelector("select[id*='producto']");
+    const lista =
+      (typeof state !== "undefined" && Array.isArray(state.productos) && state.productos) ||
+      (Array.isArray(window.productos) && window.productos) ||
+      [];
+
+    if (!selProd) return null;
+    const val = selProd.value;
+    return (
+      lista.find((p) => String(p.id) === String(val)) ||
+      lista.find((p) => normalizarTexto(p.nombre) === normalizarTexto(selProd.selectedOptions?.[0]?.textContent)) ||
+      null
+    );
+  }
+
+  function obtenerConfigPresentacion(presentacionTexto, prod) {
+    const p = normalizarTexto(presentacionTexto);
+    const esHuevo = normalizarTexto(prod?.nombre || "").includes("huevo");
+
+    const costoBulto = Number(prod?.costo_bulto ?? prod?.costoBulto ?? prod?.precio_compra ?? 0) || 0;
+    const precioMayor = Number(prod?.precio_mayor ?? prod?.precioMayor ?? costoBulto) || 0;
+    const precioDocena = Number(prod?.precio_docena ?? prod?.precioDocena ?? 0) || 0;
+    const precioUnidad =
+      Number(prod?.precio_unidad ?? prod?.precioUnidad ?? prod?.precio_menor ?? prod?.precioMenor ?? 0) ||
+      (esHuevo ? 0.5 : 0);
+
+    const unidPorBulto =
+      Number(prod?.unidades_por_bulto ?? prod?.unidadesPorBulto ?? (esHuevo ? 360 : 24)) || 1;
+    const casillerosPorJava =
+      Number(prod?.casilleros_por_bulto ?? prod?.casillerosPorBulto ?? 12) || 12;
+    const unidPorCasillero =
+      Number(prod?.unidades_por_casillero ?? prod?.unidadesPorCasillero ?? (esHuevo ? 30 : 1)) || 1;
+
+    const precioCasilleroConfig = Number(prod?.precio_casillero ?? prod?.precioCasillero ?? 0) || 0;
+    const precioCasillero =
+      precioCasilleroConfig > 0
+        ? precioCasilleroConfig
+        : esHuevo
+          ? precioUnidad * unidPorCasillero
+          : precioMayor > 0
+            ? precioMayor / casillerosPorJava
+            : 0;
+
+    if (p.includes("java")) {
+      return {
+        factorUnidades: esHuevo ? casillerosPorJava * unidPorCasillero : unidPorBulto,
+        precioUnitario: precioMayor || precioCasillero * casillerosPorJava
+      };
+    }
+    if (p.includes("casillero")) {
+      return {
+        factorUnidades: unidPorCasillero,
+        precioUnitario: precioCasillero
+      };
+    }
+    if (p.includes("cuarto de docena")) {
+      return {
+        factorUnidades: 3,
+        precioUnitario: precioDocena > 0 ? precioDocena / 4 : precioUnidad * 3
+      };
+    }
+    if (p.includes("media docena")) {
+      return {
+        factorUnidades: 6,
+        precioUnitario: precioDocena > 0 ? precioDocena / 2 : precioUnidad * 6
+      };
+    }
+    if (p.includes("docena")) {
+      return {
+        factorUnidades: 12,
+        precioUnitario: precioDocena > 0 ? precioDocena : precioUnidad * 12
+      };
+    }
+    if (p.includes("cuarto de caja")) {
+      return {
+        factorUnidades: Math.max(1, unidPorBulto * 0.25),
+        precioUnitario: precioMayor > 0 ? precioMayor * 0.25 : precioUnidad * 6
+      };
+    }
+    if (p.includes("media caja")) {
+      return {
+        factorUnidades: Math.max(1, unidPorBulto * 0.5),
+        precioUnitario: precioMayor > 0 ? precioMayor * 0.5 : precioUnidad * 12
+      };
+    }
+    if (p.includes("caja completa")) {
+      return {
+        factorUnidades: unidPorBulto,
+        precioUnitario: precioMayor || precioUnidad * unidPorBulto
+      };
+    }
+    if (p.includes("medio saco")) {
+      return {
+        factorUnidades: Math.max(1, unidPorBulto * 0.5),
+        precioUnitario: precioMayor > 0 ? precioMayor * 0.5 : precioUnidad * 0.5
+      };
+    }
+    if (p.includes("saco completo")) {
+      return {
+        factorUnidades: unidPorBulto,
+        precioUnitario: precioMayor || precioUnidad
+      };
+    }
+    if (p.includes("1/4 kilo")) {
+      return { factorUnidades: 0.25, precioUnitario: precioUnidad * 0.25 };
+    }
+    if (p.includes("medio kilo")) {
+      return { factorUnidades: 0.5, precioUnitario: precioUnidad * 0.5 };
+    }
+    if (p.includes("kilo")) {
+      return { factorUnidades: 1, precioUnitario: precioUnidad };
+    }
+
+    return { factorUnidades: 1, precioUnitario: precioUnidad };
+  }
+
+  function actualizarVentaPorPresentacion() {
+    const prod = obtenerProductoSeleccionado();
+    const selPres =
+      document.getElementById("venta-presentacion") ||
+      Array.from(document.querySelectorAll("select")).find((s) =>
+        normalizarTexto(s.innerHTML).includes("casillero")
+      );
+    if (!prod || !selPres) return;
+
+    const textoPres = selPres.selectedOptions?.[0]?.textContent || selPres.value;
+    const cfg = obtenerConfigPresentacion(textoPres, prod);
+
+    const cantInput =
+      document.getElementById("venta-cantidad") ||
+      document.querySelector("input[id*='cantidad']");
+    const precioInput =
+      document.getElementById("venta-precio") ||
+      document.querySelector("input[id*='precio-unit'], input[id*='precio_unit']");
+
+    const cant = Math.max(1, Number(cantInput?.value || 1));
+    if (precioInput && cfg.precioUnitario > 0) {
+      precioInput.value = cfg.precioUnitario.toFixed(2);
+    }
+
+    const subtotal = (cfg.precioUnitario || 0) * cant;
+    document.querySelectorAll("*").forEach((el) => {
+      if (el.children.length === 0 && /subtotal\s*[ií]tem/i.test(el.textContent || "")) {
+        el.textContent = `Subtotal ítem: S/ ${subtotal.toFixed(2)}`;
+      }
+    });
+
+    window.ultimaPresentacionVenta = {
+      productoId: prod.id,
+      presentacion: textoPres,
+      factorUnidades: cfg.factorUnidades,
+      precioUnitario: cfg.precioUnitario,
+      unidadesADescontar: cfg.factorUnidades * cant
+    };
+  }
+
+  document.addEventListener("change", (e) => {
+    const id = e.target?.id || "";
+    if (id.includes("presentacion") || id.includes("producto")) {
+      actualizarVentaPorPresentacion();
+    }
+  });
+
+  document.addEventListener("input", (e) => {
+    const id = e.target?.id || "";
+    if (id.includes("cantidad")) {
+      actualizarVentaPorPresentacion();
+    }
+  });
+
+  window.actualizarVentaPorPresentacion = actualizarVentaPorPresentacion;
+})();
