@@ -671,6 +671,16 @@ function recalcularPreviewVenta() {
     factor = calcularEquivalenciaVenta(prod, pres, state.modoVenta).factorStock;
     unidadEtiqueta = prod.presentacion === "Saco" || prod.presentacion === "Kilo" ? "Kilos" : "Unidades";
   }
+const esHuevos = String(prod.nombre || "").toUpperCase().includes("HUEVOS");
+    const presLower = String(pres || "").toLowerCase();
+    if (esHuevos && presLower.includes("casillero")) {
+      factor = 30;
+      unidadEtiqueta = "Unidades";
+    }
+    if (esHuevos && presLower.includes("java")) {
+      factor = 360;
+      unidadEtiqueta = "Unidades";
+    }
 
   const descStock = cant * factor;
   const subtotal = cant * precio;
@@ -699,8 +709,13 @@ function agregarItemCarrito() {
   }
 
   const cant = parseFloat($("venta-cantidad")?.value) || 0;
-  const pres = $("venta-presentacion")?.value || "Unidad";
-  const factor = calcularEquivalenciaVenta(prod, pres, state.modoVenta).factorStock;
+  let factor = calcularEquivalenciaVenta(prod, pres, state.modoVenta).factorStock;
+  const esHuevosCarrito = String(prod.nombre || "").toUpperCase().includes("HUEVOS");
+const presCarrito = String(pres || "").toLowerCase();
+if (esHuevosCarrito && presCarrito.includes("casillero")) factor = 30;
+if (esHuevosCarrito && presCarrito.includes("java")) factor = 360;
+ 
+
   const costo = parseFloat($("venta-precio-compra")?.value) || 0;
   const precio = parseFloat($("venta-precio-venta")?.value) || 0;
 
