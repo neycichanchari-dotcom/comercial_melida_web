@@ -568,16 +568,16 @@ function calcularEquivalenciaVenta(prod, presentacionVenta, modoVenta) {
       precioSugerido = precioMenorUnit * 0.25;
       costoSugerido = costoUnit * 0.25;
       break;
-case "Java":
-              factorStock = contBulto || 1;
-              precioSugerido = (modoVenta === "MAYOR") ? precioMayorBulto : precioMenorUnit * factorStock;
-              costoSugerido = costoBulto || (costoUnit * factorStock);
-              break;
-            case "Casillero":
-              factorStock = (contBulto || 1) * 0.5;
-              precioSugerido = (modoVenta === "MAYOR") ? precioMayorBulto * 0.5 : precioMenorUnit * factorStock;
-              costoSugerido = (costoBulto || (costoUnit * (contBulto || 1))) * 0.5;
-              break;
+    case "Java":
+      factorStock = contBulto || 1;
+      precioSugerido = (modoVenta === "MAYOR") ? precioMayorBulto : precioMenorUnit * factorStock;
+      costoSugerido = costoBulto || (costoUnit * factorStock);
+      break;
+    case "Casillero":
+      factorStock = (contBulto || 1) * 0.5;
+      precioSugerido = (modoVenta === "MAYOR") ? precioMayorBulto * 0.5 : precioMenorUnit * factorStock;
+      costoSugerido = (costoBulto || (costoUnit * (contBulto || 1))) * 0.5;
+      break;
     case "Ciento":
       factorStock = 100;
       precioSugerido = precioMenorUnit * 100;
@@ -670,8 +670,7 @@ function recalcularPreviewVenta() {
   if (prod) {
     factor = calcularEquivalenciaVenta(prod, pres, state.modoVenta).factorStock;
     unidadEtiqueta = prod.presentacion === "Saco" || prod.presentacion === "Kilo" ? "Kilos" : "Unidades";
-  }
-const esHuevos = String(prod.nombre || "").toUpperCase().includes("HUEVOS");
+    const esHuevos = String(prod.nombre || "").toUpperCase().includes("HUEVOS");
     const presLower = String(pres || "").toLowerCase();
     if (esHuevos && presLower.includes("casillero")) {
       factor = 30;
@@ -681,6 +680,7 @@ const esHuevos = String(prod.nombre || "").toUpperCase().includes("HUEVOS");
       factor = 360;
       unidadEtiqueta = "Unidades";
     }
+  }
 
   const descStock = cant * factor;
   const subtotal = cant * precio;
@@ -710,14 +710,13 @@ function agregarItemCarrito() {
 
   const cant = parseFloat($("venta-cantidad")?.value) || 0;
   const presActual = (typeof pres !== "undefined" && pres)
-  ? pres
-  : ($("venta-presentacion")?.value || "Unidad");
-let factor = calcularEquivalenciaVenta(prod, presActual, state.modoVenta).factorStock;
-const esHuevosCarrito = String(prod?.nombre || "").toUpperCase().includes("HUEVOS");
-const presCarrito = String(presActual).toLowerCase();
-if (esHuevosCarrito && presCarrito.includes("casillero")) factor = 30;
-if (esHuevosCarrito && presCarrito.includes("java")) factor = 360;
-  
+    ? pres
+    : ($("venta-presentacion")?.value || "Unidad");
+  let factor = calcularEquivalenciaVenta(prod, presActual, state.modoVenta).factorStock;
+  const esHuevosCarrito = String(prod?.nombre || "").toUpperCase().includes("HUEVOS");
+  const presCarrito = String(presActual).toLowerCase();
+  if (esHuevosCarrito && presCarrito.includes("casillero")) factor = 30;
+  if (esHuevosCarrito && presCarrito.includes("java")) factor = 360;
 
   const costo = parseFloat($("venta-precio-compra")?.value) || 0;
   const precio = parseFloat($("venta-precio-venta")?.value) || 0;
@@ -849,7 +848,7 @@ async function guardarVenta() {
       }
     }
   }
-  
+
   if (condicion === "Credito" && clienteObj) {
     clienteObj.deuda_total = (parseFloat(clienteObj.deuda_total) || 0) + total;
     clienteObj.ultimo_movimiento = `Venta Boleta N° ${numero} (${formatoMoneda(total)})`;
@@ -2257,125 +2256,259 @@ function abrirSelectorRespaldoMelida() {
 
 window.importarRespaldoJSON = importarRespaldoJSON;
 window.abrirSelectorRespaldoMelida = abrirSelectorRespaldoMelida;
+
+const PRESENTACIONES_PROFORMA = {
+  UNIDAD: "UNIDAD",
+  UND: "UNIDAD",
+  SACO: "SACO",
+  PAQUETE: "PAQUETE",
+  PAQ: "PAQUETE",
+  DOCENA: "DOCENA",
+  DOC: "DOCENA",
+  CAJA: "CAJA",
+  JAVA: "JAVA",
+  CASILLERO: "CASILLERO",
+  KILO: "KILO",
+  KG: "KILO"
+};
+
+function normalizarPresentacionProforma(valor = "") {
+  const clave = String(valor || "").trim().toUpperCase();
+  return PRESENTACIONES_PROFORMA[clave] || clave;
+}
+
+function formatearDescripcionConPresentacion(item = {}) {
+  const base = String(item.nombre || item.descripcion || "")
+    .replace(/\b15\s*KG\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  const pres = normalizarPresentacionProforma(
+    item.presentacion || item.unidad || item.modo || item.empaque || ""
+  );
+
+  if (!pres) return base;
+  const regexPres = new RegExp(`\\b${pres}S?\\b`, "i");
+  return regexPres.test(base) ? base : `${pres} ${base}`.trim();
+}
+
+function asegurarCabeceraProformaLimpia(ticketHost) {
+  if (!ticketHost) return;
+
+  const giroEl = ticketHost.querySelector("#tkGiro, .tk-giro, .ticket-giro");
+  if (giroEl) {
+    giroEl.textContent = "VENTA DE ABARROTES, BEBIDAS Y GOLOSINAS AL POR MAYOR Y MENOR";
+  }
+
+  // Evita repetir PROFORMA debajo del celular en la cabecera
+  ticketHost.querySelectorAll(".tk-cabecera-proforma, .proforma-subtitulo").forEach((el) => {
+    el.remove();
+  });
+
+  const footerEl = ticketHost.querySelector("#tkFooter, .tk-footer, .ticket-footer");
+  if (footerEl) {
+    footerEl.style.maxWidth = "100%";
+    footerEl.style.padding = "6px 10px";
+    footerEl.style.fontSize = "12px";
+    footerEl.style.whiteSpace = "normal";
+    footerEl.style.overflow = "visible";
+    footerEl.style.textAlign = "center";
+    footerEl.innerHTML = `
+      <div>¡Muchas gracias por su preferencia!</div>
+      <div>Vuelva pronto</div>
+    `;
+  }
+}
+
+function asegurarTablaOrdenProforma(ticketHost) {
+  const theadRow = ticketHost?.querySelector("thead tr");
+  if (theadRow) {
+    theadRow.innerHTML = `
+      <th style="text-align:center;">Cant.</th>
+      <th style="text-align:left;">Descripción</th>
+      <th style="text-align:right;">P. Unit.</th>
+      <th style="text-align:right;">Importe</th>
+    `;
+  }
+}
+
 function rellenarTicketProforma(venta = {}) {
   const setTxt = (id, val) => {
     const el = document.getElementById(id);
     if (el && val !== undefined && val !== null) el.textContent = String(val);
   };
-setTxt("tkNumero", venta.numero || venta.id || state.ultimaBoleta || "");
-  setTxt("tkFecha", venta.fecha || new Date().toLocaleDateString("es-PE"));
-  setTxt("tkHora", venta.hora || new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }));
-  setTxt("tkCliente", venta.cliente || "Público General");
-  setTxt("tkDireccion", venta.direccion || "");
+
+  setTxt("tkCliente", String(venta.cliente || "PÚBLICO GENERAL").trim());
+  setTxt("tkDireccion", String(venta.direccion || "").trim());
+
+  const ticketHost =
+    document.getElementById("tkLogo")?.parentElement ||
+    document.getElementById("ticketProforma") ||
+    document.querySelector(".ticket-proforma, .boleta-preview");
+
+  asegurarCabeceraProformaLimpia(ticketHost);
+  asegurarTablaOrdenProforma(ticketHost);
+
+  const logoTicket =
+    document.getElementById("tkLogo") ||
+    (() => {
+      const img = document.createElement("img");
+      img.id = "tkLogo";
+      img.alt = "Comercial Melida";
+      img.style.cssText = "display:block;width:48px;height:auto;margin:0 auto 6px;";
+      if (ticketHost) ticketHost.prepend(img);
+      return img;
+    })();
+  if (logoTicket) logoTicket.src = "./carrito.jpeg";
 
   const tbody = document.getElementById("tkItems");
-  if (tbody && Array.isArray(venta.items)) {
-    tbody.innerHTML = venta.items.map((it) => {
-      const cant = Number(it.cantidad ?? it.cant ?? 0);
-      const pres = String(it.presentacion || it.modo || it.unidad || "").trim();
-      const nombreBase = String(it.nombre || it.descripcion || "").trim();
-      const desc = pres ? `${nombreBase} <small>(${pres})</small>` : nombreBase;
-      const pu = Number(it.precio ?? it.precioUnitario ?? 0);
-      const sub = Number(it.subtotal ?? cant * pu);
-      return `
-        <tr>
-          <td>${cant}</td>
-          <td>${desc}</td>
-          <td style="text-align:right;">S/ ${pu.toFixed(2)}</td>
-          <td style="text-align:right;">S/ ${sub.toFixed(2)}</td>
-        </tr>
-      `;
-    }).join("");
-  }
- 
+  const items = Array.isArray(venta.items) ? venta.items : [];
+  let total = 0;
 
-  if (venta.total !== undefined) {
-    setTxt("tkTotal", Number(venta.total).toFixed(2));
+  if (tbody) {
+    tbody.innerHTML = items
+      .map((it) => {
+        const cantNum = Number(it.cantidad ?? it.cant ?? 0);
+        const pu = Number(it.precio ?? it.precioUnitario ?? 0);
+        const imp = Number(it.subtotal ?? cantNum * pu);
+        total += imp;
+
+        return `
+          <tr>
+            <td style="text-align:center;">${cantNum.toFixed(1)}</td>
+            <td>${formatearDescripcionConPresentacion(it)}</td>
+            <td style="text-align:right;">S/ ${pu.toFixed(2)}</td>
+            <td style="text-align:right;">S/ ${imp.toFixed(2)}</td>
+          </tr>
+        `;
+      })
+      .join("");
   }
+
+  setTxt("tkTotal", `S/ ${Number(venta.total ?? total).toFixed(2)}`);
 }
 
+function obtenerDatosPNGProforma() {
+  return {
+    tienda: "COMERCIAL MELIDA",
+    giro: "VENTA DE ABARROTES , BEBIDAS  Y GOLOSINAS",
+  modalidadTienda: "AL POR MAYOR Y MENOR",
+  direccionTienda: "Calle Garcilaso N° 112",
+  ubigeoTienda: "Loreto, Alto Amazonas, Yurimaguas",
+  celularTienda: "Cel. 944 850 197",
+    
+    numero: String(document.getElementById("tkNumero")?.textContent || "").trim(),
+    fecha: String(document.getElementById("tkFecha")?.textContent || "").trim(),
+    hora: String(document.getElementById("tkHora")?.textContent || "").trim(),
+    cliente: String(document.getElementById("tkCliente")?.textContent || "PÚBLICO GENERAL").trim(),
+    direccionCliente: String(document.getElementById("tkDireccion")?.textContent || "").trim(),
+    total: String(document.getElementById("tkTotal")?.textContent || "S/ 0.00").trim(),
+    pie1: "¡Muchas gracias por su preferencia!",
+    pie2: "Vuelva pronto"
+  };
+}
+
+window.rellenarTicketProforma = rellenarTicketProforma;
+
+window.editarDireccionProforma = function () {
+  const input = document.getElementById("dir-proforma-custom");
+  const actual = String(input?.value || "").trim();
+  const nueva = prompt("Dirección para la proforma PNG:", actual);
+  if (nueva === null) return;
+  if (input) input.value = nueva.trim();
+  const tkDir = document.getElementById("tkDireccion");
+  if (tkDir) tkDir.textContent = nueva.trim();
+};
+
 async function descargarTicketPNG() {
-  const nodo = document.getElementById("ticketProforma");
+  const nodo =
+    document.getElementById("ticketProforma") ||
+    document.querySelector(".ticket-proforma, .boleta-preview");
+
   if (!nodo || typeof html2canvas === "undefined") {
     alert("No se encontró el ticket o html2canvas.");
     return;
   }
 
   const prevDisplay = nodo.style.display;
+  const prevOverflow = nodo.style.overflow;
   nodo.style.display = "block";
+  nodo.style.overflow = "visible";
 
   try {
     const canvas = await html2canvas(nodo, {
       scale: 2,
       backgroundColor: "#ffffff",
-      useCORS: true
+      useCORS: true,
+      scrollX: 0,
+      scrollY: 0
     });
 
-    const numero = (document.getElementById("tkNumero")?.textContent || "ticket").trim();
     const enlace = document.createElement("a");
-    enlace.download = `Proforma_${numero}_Comercial_Melida.png`;
+    const num = String(
+      document.getElementById("tkNumero")?.textContent || "0000"
+    ).trim();
+    enlace.download = `Proforma_${num}_Comercial_Melida.png`;
     enlace.href = canvas.toDataURL("image/png");
     enlace.click();
+  } catch (err) {
+    console.error("Error al generar PNG:", err);
+    alert("No se pudo descargar el PNG.");
   } finally {
-    nodo.style.display = prevDisplay || "none";
+    nodo.style.display = prevDisplay;
+    nodo.style.overflow = prevOverflow;
   }
 }
-function rellenarTicketProforma(datos = {}) {
-  const metaEl = document.getElementById("ticketMeta");
-  const itemsEl = document.getElementById("ticketItems");
-  const totalEl = document.getElementById("ticketTotal");
-  if (!metaEl || !itemsEl || !totalEl) return;
+function abreviarPresentacion(pres) {
+  const limpio = String(pres || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  const mapa = {
+    paquete: "PAQ.",
+    paq: "PAQ.",
+    "paq.": "PAQ.",
+    caja: "CAJ.",
+    caj: "CAJ.",
+    "caj.": "CAJ.",
+    saco: "SACO",
+    sacos: "SACO",
+    unidad: "UND.",
+    und: "UND.",
+    "und.": "UND.",
+    docena: "DOC.",
+    doc: "DOC.",
+    java: "JAVA",
+    casillero: "CAS.",
+    cas: "CAS.",
+    "six pack": "SIX PACK",
+    "six-pack": "SIX PACK",
+    sixpack: "SIX PACK",
+    bolsa: "BOLSA",
+    bol: "BOLSA",
+    "bol.": "BOLSA",
+    kilo: "KG",
+    kilogramo: "KG",
+    kg: "KG",
+    tira: "TIRA",
+    botella: "BOT."
+  };
+  return mapa[limpio] || String(pres || "").trim().toUpperCase();
+}
+function limpiarDescripcionProducto(texto) {
+  return (texto || "")
+    .toUpperCase()
+    .replace(/\b(MEDIO|MEDIA)\s+(PAQUETE|PAQ\.?|SACO|CAJA|CAJ\.?|DOCENA|TIRA)\b/g, "$2")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
-  const numero = datos.numero || "0001";
-  const fecha = datos.fecha || new Date().toLocaleDateString("es-PE");
-  const hora = datos.hora || new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
-  const cliente = datos.cliente || "Público General";
-  const direccion = datos.direccion || "Calle Garcilaso 112, Yurimaguas";
-  const items = Array.isArray(datos.items) ? datos.items : [];
-  const total = Number(datos.total) || 0;
+function parseCantidad(valor) {
+  const num = parseFloat(String(valor).replace(",", "."));
+  return isNaN(num) || num <= 0 ? 1 : num;
+}
 
-  metaEl.innerHTML = `
-    <div><strong>PROFORMA N°:</strong> ${numero}</div>
-    <div><strong>Fecha:</strong> ${fecha} &nbsp; <strong>Hora:</strong> ${hora}</div>
-    <div><strong>Cliente:</strong> ${cliente}</div>
-    <div><strong>Dirección:</strong> ${direccion}</div>
-  `;
-itemsEl.innerHTML = items.length
-    ? `
-      <div style="display:grid;grid-template-columns:1.6fr 0.6fr 0.9fr 0.9fr;gap:4px;font-weight:700;font-size:10px;border-bottom:1px dashed #333;padding-bottom:4px;margin-bottom:4px;">
-        <span>Descripción</span>
-        <span style="text-align:center;">Cant.</span>
-        <span style="text-align:right;">P. Unit.</span>
-        <span style="text-align:right;">Importe</span>
-      </div>
-      ${items.map((it) => {
-        const cant = Number(it.cantidad ?? 1) || 1;
-        const pUnit = Number(it.precio ?? 0) || 0;
-        const importe = Number(it.subtotal ?? cant * pUnit) || 0;
-        return `
-          <div style="display:grid;grid-template-columns:1.6fr 0.6fr 0.9fr 0.9fr;gap:4px;font-size:10.5px;margin-bottom:4px;align-items:start;">
-            <span style="word-break:break-word;">${it.nombre || "Producto"}</span>
-            <span style="text-align:center;white-space:nowrap;">${cant}</span>
-            <span style="text-align:right;white-space:nowrap;">S/ ${pUnit.toFixed(2)}</span>
-            <span style="text-align:right;white-space:nowrap;"><strong>S/ ${importe.toFixed(2)}</strong></span>
-          </div>
-        `;
-      }).join("")}
-    `
-    : `<div>Sin productos en la boleta</div>`;
-
-  totalEl.innerHTML = `
-    <div>TOTAL: S/ ${total.toFixed(2)}</div>
-    <div style="text-align:center;font-weight:400;font-size:11px;margin-top:8px;">¡Gracias por su preferencia!</div>
-  `;window.editarDireccionProforma = function () {
-  const input = document.getElementById("dir-proforma-custom");
-  const actual = input?.value || "Calle Garcilaso 112, Loreto, Alto Amazonas, Yurimaguas";
-  const nueva = prompt("Dirección para la proforma PNG:", actual);
-  if (nueva === null) return;
-  if (input) input.value = nueva.trim();
-};
-
-}window.descargarBoletaActualPNG = async function () {
+window.descargarBoletaActualPNG = async function () {
   const el = document.getElementById("ticketProforma");
   if (!el || typeof html2canvas !== "function") {
     alert("No se encontró el ticket o html2canvas.");
@@ -2388,61 +2521,187 @@ itemsEl.innerHTML = items.length
       ? state.carritoVenta
       : (typeof state !== "undefined" && state.ultimaBoleta?.items) || [];
 
-  const numero =
+  const numeroRaw =
     getTxt("bol-numero") ||
     (typeof obtenerSiguienteNumeroBoleta === "function" ? obtenerSiguienteNumeroBoleta() : "") ||
-    "0001";
-  const numeroLimpio = String(numero).replace(/[^\w-]/g, "") || "0001";
-const dirInput = (document.getElementById("dir-proforma-custom")?.value || "").trim();
-  const direccionProforma = dirInput || "Calle Garcilaso 112, Loreto, Alto Amazonas, Yurimaguas";
+    String((Number(state?.ultimaBoleta || 68) + 1)).padStart(4, "0");
+  const numero = String(numeroRaw).replace(/[^\w-]/g, "") || "0069";
 
+  const dirInput = (document.getElementById("dir-proforma-custom")?.value || "").trim();
+  const direccion = dirInput;
 
-  const items = carrito.map((it) => ({
-    cantidad: Number(it.cantidad ?? it.cant ?? 1) || 1,
-    nombre: it.nombre || it.descripcion || it.producto || "Producto",
-    precio: Number(it.precio ?? it.precioUnitario ?? it.subtotal ?? 0) || 0,
-    subtotal:
-      Number(
-        it.subtotal ?? (Number(it.cantidad ?? 1) || 1) * (Number(it.precio ?? 0) || 0)
-      ) || 0
-  }));
+  const ahora = new Date();
+  const fechaObj = typeof obtenerFechaHoraActual === "function" ? obtenerFechaHoraActual() : null;
+  const fecha = getTxt("bol-fecha") || fechaObj?.fecha || ahora.toLocaleDateString("es-PE");
+  const hora =
+    getTxt("bol-hora") ||
+    fechaObj?.hora ||
+    ahora.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+  const cliente = getTxt("bol-cliente") || "PÚBLICO GENERAL";
+  const dirCliente = (
+    document.getElementById("bol-direccion")?.value ||
+    document.getElementById("dir-cliente")?.value ||
+    getTxt("bol-direccion") ||
+    direccion ||
+    ""
+  ).trim() || "—";
+
+  const metaNode =
+    document.getElementById("ticketMeta") || document.getElementById("tkMeta");
+
+  if (metaNode) {
+    const tieneCabeceraMeta =
+      metaNode.innerHTML.includes("PROFORMA") ||
+      metaNode.innerHTML.includes("Cliente:");
+
+    if (!tieneCabeceraMeta) {
+      metaNode.innerHTML = `
+        <div>PROFORMA N° ${numero}</div>
+        <div>Fecha: ${fecha} | Hora: ${hora}</div>
+        <div>Cliente: ${cliente}</div>
+        <div>Dirección: ${dirCliente}</div>`;
+    } else if (!metaNode.innerHTML.includes("Dirección:")) {
+      metaNode.innerHTML += `<div>Dirección: ${dirCliente}</div>`;
+    }
+  }
+  const items = carrito.map((it) => {
+  const cantidad = parseCantidad(it.cantidad ?? it.cant ?? 1);
+  const precio = Number(it.precio ?? it.precioUnitario ?? 0) || 0;
+  const nombreRaw = it.nombre || it.descripcion || it.producto || "Producto";
+  const nombre = limpiarDescripcionProducto(nombreRaw);
+  const subtotal = Number((cantidad * precio).toFixed(2));
+
+  return {
+    cantidad,
+    cantidadTexto: cantidad.toFixed(1),
+    presentacion: it.presentacion || it.unidad || it.modo || it.empaque || "",
+    nombre,
+    precio,
+    subtotal,
+  };
+});
 
   const total =
     parseFloat((getTxt("bol-total") || "0").replace(/[^\d.]/g, "")) ||
     items.reduce((s, it) => s + it.subtotal, 0);
 
-  const datosActuales = {
-    numero,
-    fecha:
-      getTxt("bol-fecha") ||
-      (typeof obtenerFechaHoraActual === "function" ? obtenerFechaHoraActual().fecha : ""),
-    hora:
-      getTxt("bol-hora") ||
-      (typeof obtenerFechaHoraActual === "function" ? obtenerFechaHoraActual().hora : ""),
-    cliente: getTxt("bol-cliente") || "Público General",
-    direccion: direccionProforma,
-    items,
-    total
-  };
+  const datosActuales = { numero, fecha, hora, cliente, direccion, items, total };
 
   if (typeof window.rellenarTicketProforma === "function") {
     window.rellenarTicketProforma(datosActuales);
   }
 
+  // Respaldo directo por si los IDs del HTML no coinciden con rellenarTicketProforma
+  const setIfEmpty = (ids, html) => {
+    for (const id of ids) {
+      const node = document.getElementById(id);
+      if (node && !node.textContent.trim() && !node.innerHTML.trim()) {
+        node.innerHTML = html;
+      }
+    }
+  };
+
+  setIfEmpty(
+    ["ticketMeta", "tkMeta"],
+    `<div>PROFORMA N° ${numero}</div><div>Fecha: ${fecha} | Hora: ${hora}</div><div>Cliente: ${cliente}</div>${direccion ? `<div>Dir.: ${direccion}</div>` : ""}`
+  );
+  const itemsNode =
+    document.getElementById("ticketItems") || document.getElementById("tkItems");
+
+  if (itemsNode) {
+    const filasHtml = items.length
+      ? items
+       .map((it) => {
+          const cantTxt = Number(it.cantidad ?? 1).toFixed(1);
+          const presCorto =
+            typeof abreviarPresentacion === "function"
+              ? abreviarPresentacion(it.presentacion)
+              : String(it.presentacion || "").trim().toUpperCase();
+          const presNorm = presCorto === "CAJ" ? "CAJ." : presCorto;
+          const nombreBase = String(it.nombre || "").trim();
+          const nombreLimpio = nombreBase.replace(/^CAJ(?!\.)\s*/i, "CAJ. ");
+          const descTxt = nombreLimpio.toUpperCase().startsWith("CAJ.")
+            ? nombreLimpio
+            : [presNorm, nombreLimpio].filter(Boolean).join(" ");
+            const descEspaciada = descTxt
+  .replace(/\bCAJ\.\s*/i, "CAJ.&nbsp;")
+  .replace(/\bPAQ\.\s*/i, "PAQ.&nbsp;")
+  .replace(/\bUND\.\s*/i, "UND.&nbsp;");
+          const precioNum = Number(it.precio ?? 0);
+          const subNum = Number(it.subtotal ?? (Number(it.cantidad ?? 1) * precioNum));
+          const pUnitTxt = `S/&nbsp;${precioNum.toFixed(2)}`;
+          const subTxt = `S/&nbsp;${subNum.toFixed(2)}`;
+
+          return `
+            <tr>
+              <td style="text-align:left;padding:3px 4px;white-space:nowrap;">${cantTxt}</td>
+              <td style="text-align:left;padding:3px 6px 3px 4px;word-break:break-word;letter-spacing:0.2px;">${descEspaciada}</td> 
+              <td style="text-align:right;padding:3px 4px;white-space:nowrap;">${pUnitTxt}</td>
+              <td style="text-align:right;padding:3px 4px;white-space:nowrap;">${subTxt}</td>
+            </tr>`;
+        }) 
+      
+          .join("")
+      : `<tr><td colspan="4" style="text-align:center;padding:6px;">Sin ítems</td></tr>`;
+
+    itemsNode.innerHTML = `
+      <table style="width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed;">
+        <thead>
+          <tr style="border-bottom:1px dashed #333;">
+            <th style="text-align:left;padding:3px 4px;width:12%;white-space:nowrap;">Cant.</th>
+            <th style="text-align:left;padding:3px 4px;width:44%;">Descripción</th>
+            <th style="text-align:right;padding:3px 4px;width:22%;white-space:nowrap;">P. Unit.</th>
+            <th style="text-align:right;padding:3px 4px;width:22%;white-space:nowrap;">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>${filasHtml}</tbody>
+      </table>
+      <div style="margin-top:10px;text-align:center;font-size:12px;">
+        Gracias por su compra, vuelve pronto
+      </div>`;
+  }
+  
+  setIfEmpty(["ticketTotal", "tkTotal"], `TOTAL: S/ ${Number(total).toFixed(2)}`);
+
+  const pieId = document.getElementById("ticketFooter")
+    ? "ticketFooter"
+    : document.getElementById("tkFooter")
+      ? "tkFooter"
+      : null;
+  if (pieId) {
+    document.getElementById(pieId).innerHTML = `
+      <div style="margin-top:10px;text-align:center;font-size:12px;">
+        <div>Gracias por su compra, vuelve pronto</div>
+      </div>`;
+  }
+  
   const prevDisplay = el.style.display;
+  const prevOverflow = el.style.overflow;
+  const prevHeight = el.style.height;
   el.style.display = "block";
+  el.style.overflow = "visible";
+  el.style.height = "auto";
+
   try {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const canvas = await html2canvas(el, {
       scale: 2,
       backgroundColor: "#ffffff",
-      useCORS: true
+      useCORS: true,
+      scrollX: 0,
+      scrollY: 0
     });
-    const a = document.createElement("a");
-    a.download = `Proforma_${numeroLimpio}_Comercial_Melida.png`;
-    a.href = canvas.toDataURL("image/png");
-    a.click();
+    const enlace = document.createElement("a");
+    enlace.download = `Proforma_${numero}_Comercial_Melida.png`;
+    enlace.href = canvas.toDataURL("image/png");
+    enlace.click();
+  } catch (err) {
+    console.error("Error al generar PNG:", err);
+    alert("No se pudo descargar el PNG.");
   } finally {
     el.style.display = prevDisplay;
+    el.style.overflow = prevOverflow;
+    el.style.height = prevHeight;
   }
 };
 
@@ -2459,20 +2718,19 @@ async function registrarMovimientoKardex({
   motivo = "",
   referencia = ""
 }) {
-  
   try {
     if (typeof sb === "undefined" || !sb || typeof sb.from !== "function") {
       console.warn("Kárdex: sb no disponible.");
       return;
     }
- 
+
     const cantNum = Number(cantidad);
     if (!cantNum || cantNum <= 0) return;
 
     const email =
       (typeof state !== "undefined" && state.usuario?.email) ||
       "usermelida@13.com";
-const nombreFinal = productoNombre ?? producto_nombre ?? "Producto";
+    const nombreFinal = productoNombre ?? producto_nombre ?? "Producto";
     const { error } = await sb.from("kardex_movimientos").insert([
       {
         producto_id: String(productoId ?? nombreFinal ?? "sin-id"),
@@ -2482,8 +2740,7 @@ const nombreFinal = productoNombre ?? producto_nombre ?? "Producto";
         stock_anterior: Number(stockAnterior ?? 0),
         stock_nuevo: Number(stockNuevo ?? 0),
         motivo: motivo || null,
-       referencia: [ubicacion, unidad, referencia].filter(Boolean).join(" | ") || null,
-        
+        referencia: [ubicacion, unidad, referencia].filter(Boolean).join(" | ") || null,
         usuario_email: email
       }
     ]);
@@ -2495,7 +2752,9 @@ const nombreFinal = productoNombre ?? producto_nombre ?? "Producto";
     console.error("Fallo silencioso en Kárdex:", err);
   }
 }
-window.registrarMovimientoKardex = registrarMovimientoKardex;let kardexCache = [];
+window.registrarMovimientoKardex = registrarMovimientoKardex;
+
+let kardexCache = [];
 
 window.abrirModalKardex = function () {
   const modal = document.getElementById("modal-kardex");
@@ -2545,10 +2804,6 @@ window.filtrarKardexLocal = function () {
   const ubicacion = (document.getElementById("kardex-ubicacion")?.value || "").trim();
 
   const filtrados = kardexCache.filter((m) => {
-const partesRef = String(m.referencia || "").split("|").map((s) => s.trim());
-const ubicacionMostrar = m.ubicacion || partesRef[0] || "Tabique A";
-const unidadMostrar = m.unidad || partesRef[1] || "unid.";
-
     const matchTipo = !tipo || String(m.tipo || "").toUpperCase() === tipo;
     const ubMov = String(m.ubicacion || "Tabique A").trim();
     const matchUbicacion = !ubicacion || ubMov === ubicacion;
@@ -2563,31 +2818,33 @@ const unidadMostrar = m.unidad || partesRef[1] || "unid.";
   }
 
   tbody.innerHTML = filtrados.map((m) => {
-  const partesRef = String(m.referencia || "").split("|").map((s) => s.trim());
-  const ubMov = (partesRef.length >= 2 ? partesRef[0] : "") || m.ubicacion || "Tabique A";
-  const unidad = (partesRef.length >= 2 ? partesRef[1] : "") || m.unidad || "unid.";
+    const partesRef = String(m.referencia || "").split("|").map((s) => s.trim());
+    const ubMov = (partesRef.length >= 2 ? partesRef[0] : "") || m.ubicacion || "Tabique A";
+    const unidad = (partesRef.length >= 2 ? partesRef[1] : "") || m.unidad || "unid.";
 
-  const fechaRaw = m.creado_en || m.created_at || "";
-  const fecha = fechaRaw ? new Date(fechaRaw).toLocaleString("es-PE") : "";
-  const cant = Number(m.cantidad ?? 0);
-  const ant = Number(m.stock_anterior ?? 0);
-  const nuevo = Number(m.stock_nuevo ?? 0);
-  const motivo = m.motivo || m.referencia || "";
+    const fechaRaw = m.creado_en || m.created_at || "";
+    const fecha = fechaRaw ? new Date(fechaRaw).toLocaleString("es-PE") : "";
+    const cant = Number(m.cantidad ?? 0);
+    const ant = Number(m.stock_anterior ?? 0);
+    const nuevo = Number(m.stock_nuevo ?? 0);
+    const motivo = m.motivo || m.referencia || "";
 
-  return `
-    <tr>
-      <td>${fecha}</td>
-      <td>${m.producto_nombre || ""}</td>
-      <td>${m.tipo || ""}</td>
-      <td>${ubMov}</td>
-      <td style="text-align:right;">${cant} ${unidad}</td>
-      <td style="text-align:right;">${ant} ${unidad}</td>
-      <td style="text-align:right;"><strong>${nuevo} ${unidad}</strong></td>
-      <td>${motivo}</td>
-    </tr>
-  `;
-}).join("");
-};window.abrirModalMovimientoKardex = function () {
+    return `
+      <tr>
+        <td>${fecha}</td>
+        <td>${m.producto_nombre || ""}</td>
+        <td>${m.tipo || ""}</td>
+        <td>${ubMov}</td>
+        <td style="text-align:right;">${cant} ${unidad}</td>
+        <td style="text-align:right;">${ant} ${unidad}</td>
+        <td style="text-align:right;"><strong>${nuevo} ${unidad}</strong></td>
+        <td>${motivo}</td>
+      </tr>
+    `;
+  }).join("");
+};
+
+window.abrirModalMovimientoKardex = function () {
   const m = document.getElementById("modal-mov-kardex");
   if (!m) {
     alert("No se encontró #modal-mov-kardex en index.html");
@@ -2646,7 +2903,8 @@ window.guardarMovimientoKardex = async function () {
       return;
     }
   }
-document.getElementById("mk-producto").value = "";
+
+  document.getElementById("mk-producto").value = "";
   document.getElementById("mk-cantidad").value = "";
   document.getElementById("mk-motivo").value = "";
 
@@ -2655,6 +2913,7 @@ document.getElementById("mk-producto").value = "";
     await window.cargarKardexDesdeSupabase();
   }
 };
+
 // === PRESENTACIÓN A VENDER: PRECIO Y DESCUENTO DINÁMICO ===
 (function () {
   function normalizarTexto(txt) {
@@ -2802,18 +3061,18 @@ document.getElementById("mk-producto").value = "";
     const precioInput =
       document.getElementById("venta-precio") ||
       document.querySelector("input[id*='precio-unit'], input[id*='precio_unit']");
-      const nombreProd = String(prod?.nombre || prod?.name || textoPres || '').toUpperCase();
-const presNorm = String(textoPres || '').toLowerCase();
+    const nombreProd = String(prod?.nombre || prod?.name || textoPres || "").toUpperCase();
+    const presNorm = String(textoPres || "").toLowerCase();
 
-if (nombreProd.includes('HUEVOS') && presNorm.includes('casillero')) {
-  cfg.factorUnidades = 30;
-  cfg.precioUnitario = 13.00;
-}
+    if (nombreProd.includes("HUEVOS") && presNorm.includes("casillero")) {
+      cfg.factorUnidades = 30;
+      cfg.precioUnitario = 13.00;
+    }
 
-if (nombreProd.includes('HUEVOS') && presNorm.includes('java')) {
-  cfg.factorUnidades = 360;
-  cfg.precioUnitario = 240.00;
-}
+    if (nombreProd.includes("HUEVOS") && presNorm.includes("java")) {
+      cfg.factorUnidades = 360;
+      cfg.precioUnitario = 240.00;
+    }
 
     const cant = Math.max(1, Number(cantInput?.value || 1));
     if (precioInput && cfg.precioUnitario > 0) {
