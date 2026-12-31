@@ -1,6 +1,6 @@
 /* =========================================================
    COMERCIAL MELIDA - LÓGICA COMPLETA DEL SISTEMA
-   Calle Garcilaso N° 112 - Yurimaguas | Cel. 944 850 197
+   Calle Garcilazo N° 112 - Yurimaguas | Cel. 944 850 197
    ========================================================= */
 const SUPABASE_URL = "https://ftcvkwknkotklnyjlnob.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_C418CSYwg4zDeklYthIRMg_5tmzMDWS";
@@ -585,19 +585,42 @@ function calcularEquivalenciaVenta(prod, presentacionVenta, modoVenta) {
       precioSugerido = parseFloat(prod.precio_docena) > 0 ? parseFloat(prod.precio_docena) : (precioMenorUnit * 30);
       costoSugerido = costoUnit * 30;
       break;
-      
+     case "Medio Ciento":
+      factorStock = 50;
+      precioSugerido = precioMenorUnit * 50;
+      costoSugerido = costoUnit * 50;
+      break;
     case "Ciento":
       factorStock = 100;
-      precioSugerido = precioMenorUnit * 100;
+      precioSugerido = (modoVenta === "MAYOR" && parseFloat(prod.precio_mayor) > 0 && contBulto === 100)
+        ? precioMayorBulto
+        : (precioMenorUnit * 100);
       costoSugerido = costoUnit * 100;
       break;
+    case "Millar":
+      factorStock = 1000;
+      precioSugerido = (modoVenta === "MAYOR" && parseFloat(prod.precio_mayor) > 0 && contBulto === 1000)
+        ? precioMayorBulto
+        : (precioMenorUnit * 1000);
+      costoSugerido = costoUnit * 1000;
+      break;
+    case "Display": {
+      const unidDisplay = parseFloat(prod.unidades_display) || contBulto || 1;
+      factorStock = unidDisplay;
+      precioSugerido = (unidDisplay === contBulto && precioMayorBulto > 0)
+        ? precioMayorBulto
+        : (precioMenorUnit * unidDisplay);
+      costoSugerido = costoUnit * unidDisplay;
+      break;
+    }
     default:
       factorStock = 1;
       precioSugerido = modoVenta === "MAYOR" ? precioMayorBulto : precioMenorUnit;
       costoSugerido = modoVenta === "MAYOR" ? costoBulto : costoUnit;
       break;
-  }
-
+  } 
+     
+      
   return { factorStock, precioSugerido, costoSugerido };
 }
 
@@ -1109,7 +1132,7 @@ function enviarBoletaWhatsApp() {
     .join("\n");
 
   const texto = encodeURIComponent(
-    `*COMERCIAL MELIDA*\nCalle Garcilaso N° 112 - Yurimaguas\nBoleta N° ${boletaRef.numero}\nCliente: ${boletaRef.cliente}\n\n${detalle}\n\n*TOTAL: ${formatoMoneda(boletaRef.total)}*\n¡Gracias por su compra!`
+    `*COMERCIAL MELIDA*\nCalle Garcilazo N° 112 - Yurimaguas\nBoleta N° ${boletaRef.numero}\nCliente: ${boletaRef.cliente}\n\n${detalle}\n\n*TOTAL: ${formatoMoneda(boletaRef.total)}*\n¡Gracias por su compra!`
   );
   window.open(`https://wa.me/?text=${texto}`, "_blank");
 }
@@ -1235,7 +1258,7 @@ function enviarCuentaClienteWhatsApp() {
   }
   const tel = (cli.telefono || "").replace(/\D/g, "");
   const msg = encodeURIComponent(
-    `*COMERCIAL MELIDA*\nCalle Garcilaso N° 112 - Yurimaguas\nCliente: ${cli.nombre}\nSaldo pendiente actual: *${formatoMoneda(cli.deuda_total)}*\nÚltimo movimiento: ${cli.ultimo_movimiento || "-"}`
+    `*COMERCIAL MELIDA*\nCalle Garcilazo N° 112 - Yurimaguas\nCliente: ${cli.nombre}\nSaldo pendiente actual: *${formatoMoneda(cli.deuda_total)}*\nÚltimo movimiento: ${cli.ultimo_movimiento || "-"}`
   );
   const url = tel ? `https://wa.me/51${tel}?text=${msg}` : `https://wa.me/?text=${msg}`;
   window.open(url, "_blank");
@@ -2349,8 +2372,21 @@ function rellenarTicketProforma(venta = {}) {
     if (el && val !== undefined && val !== null) el.textContent = String(val);
   };
 
-  setTxt("tkCliente", String(venta.cliente || "PÚBLICO GENERAL").trim());
-  setTxt("tkDireccion", String(venta.direccion || "").trim());
+  const clienteLive = String(
+    venta.cliente ||
+    document.getElementById("venta-cliente")?.value ||
+    document.getElementById("cliente-venta")?.value ||
+    "PÚBLICO GENERAL"
+  ).trim();
+  const dirLive = String(
+    venta.direccion ||
+    document.getElementById("dir-proforma-custom")?.value ||
+    document.getElementById("venta-direccion")?.value ||
+    ""
+  ).trim();
+  setTxt("tkCliente", clienteLive);
+  setTxt("tkDireccion", dirLive);
+  
 
   const ticketHost =
     document.getElementById("tkLogo")?.parentElement ||
@@ -2404,15 +2440,26 @@ function obtenerDatosPNGProforma() {
     tienda: "COMERCIAL MELIDA",
     giro: "VENTA DE ABARROTES , BEBIDAS  Y GOLOSINAS",
   modalidadTienda: "AL POR MAYOR Y MENOR",
-  direccionTienda: "Calle Garcilaso N° 112",
+  direccionTienda: "Calle Garcilazo N° 112",
   ubigeoTienda: "Loreto, Alto Amazonas, Yurimaguas",
   celularTienda: "Cel. 944 850 197",
     
     numero: String(document.getElementById("tkNumero")?.textContent || "").trim(),
     fecha: String(document.getElementById("tkFecha")?.textContent || "").trim(),
     hora: String(document.getElementById("tkHora")?.textContent || "").trim(),
-    cliente: String(document.getElementById("tkCliente")?.textContent || "PÚBLICO GENERAL").trim(),
-    direccionCliente: String(document.getElementById("tkDireccion")?.textContent || "").trim(),
+    cliente: String(
+      document.getElementById("venta-cliente")?.value ||
+      document.getElementById("cliente-venta")?.value ||
+      document.getElementById("tkCliente")?.textContent ||
+      "PÚBLICO GENERAL"
+    ).trim() || "PÚBLICO GENERAL",
+    direccionCliente: String(
+      document.getElementById("dir-proforma-custom")?.value ||
+      document.getElementById("venta-direccion")?.value ||
+      document.getElementById("tkDireccion")?.textContent ||
+      ""
+    ).trim(),
+    
     total: String(document.getElementById("tkTotal")?.textContent || "S/ 0.00").trim(),
     pie1: "¡Muchas gracias por su preferencia!",
     pie2: "Vuelva pronto"
@@ -2479,17 +2526,30 @@ function abreviarPresentacion(pres) {
     paquete: "PAQ.",
     paq: "PAQ.",
     "paq.": "PAQ.",
+    "medio paquete": "1/2 PAQ.",
     caja: "CAJ.",
     caj: "CAJ.",
     "caj.": "CAJ.",
-    saco: "SACO",
-    sacos: "SACO",
+    "media caja": "1/2 CAJ.",
+    saco: "SAC.",
+    sacos: "SAC.",
+    "medio saco": "1/2 SAC.",
+    display: "DISP.",
+    disp: "DISP.",
+    "disp.": "DISP.",
+    ciento: "CIENTO",
+    "medio ciento": "1/2 CIENTO",
     unidad: "UND.",
     und: "UND.",
     "und.": "UND.",
     docena: "DOC.",
     doc: "DOC.",
-    java: "JAVA",
+    "doc.": "DOC.",
+    "media docena": "1/2 DOC.",
+    jaba: "JABA",
+    java: "JABA",
+    "media jaba": "1/2 JABA",
+    "media java": "1/2 JABA",
     casillero: "CAS.",
     cas: "CAS.",
     "six pack": "SIX PACK",
@@ -2504,6 +2564,7 @@ function abreviarPresentacion(pres) {
     tira: "TIRA",
     botella: "BOT."
   };
+    
   return mapa[limpio] || String(pres || "").trim().toUpperCase();
 }
 function limpiarDescripcionProducto(texto) {
@@ -2634,10 +2695,16 @@ window.descargarBoletaActualPNG = async function () {
           const descTxt = nombreLimpio.toUpperCase().startsWith("CAJ.")
             ? nombreLimpio
             : [presNorm, nombreLimpio].filter(Boolean).join(" ");
-            const descEspaciada = descTxt
-  .replace(/\bCAJ\.\s*/i, "CAJ.&nbsp;")
-  .replace(/\bPAQ\.\s*/i, "PAQ.&nbsp;")
-  .replace(/\bUND\.\s*/i, "UND.&nbsp;");
+           const descEspaciada = descTxt
+          .replace(/\bCAJ\.\s*/i, "CAJ.&nbsp;")
+          .replace(/\bPAQ\.\s*/i, "PAQ.&nbsp;")
+          .replace(/\bSAC\.\s*/i, "SAC.&nbsp;")
+          .replace(/\bDISP\.\s*/i, "DISP.&nbsp;")
+          .replace(/\bCAS\.\s*/i, "CAS.&nbsp;")
+          .replace(/\bJABA\s*/i, "JABA&nbsp;")
+          .replace(/\bCIENTO\s*/i, "CIENTO&nbsp;")
+          .replace(/\bUND\.\s*/i, "UND.&nbsp;");
+            
           const precioNum = Number(it.precio ?? 0);
           const subNum = Number(it.subtotal ?? (Number(it.cantidad ?? 1) * precioNum));
           const pUnitTxt = `S/&nbsp;${precioNum.toFixed(2)}`;
@@ -2870,59 +2937,88 @@ window.cerrarModalMovimientoKardex = function () {
 };
 
 window.guardarMovimientoKardex = async function () {
-  const producto = (document.getElementById("mk-producto")?.value || "").trim();
+  const productoTexto = (document.getElementById("mk-producto")?.value || "").trim();
   const tipo = document.getElementById("mk-tipo")?.value || "ENTRADA";
   const unidad = document.getElementById("mk-unidad")?.value || "unid.";
   const ubicacion = document.getElementById("mk-ubicacion")?.value || "Tabique A";
-  const cantidad = Number(document.getElementById("mk-cantidad")?.value || 0);
+  const cantidadIngresada = Number(document.getElementById("mk-cantidad")?.value || 0);
   const motivo = (document.getElementById("mk-motivo")?.value || "").trim() || "Movimiento manual";
 
-  if (!producto || cantidad <= 0) {
+  if (!productoTexto || cantidadIngresada <= 0) {
     alert("Completa el producto y una cantidad mayor a 0.");
     return;
   }
 
-  if (typeof window.registrarMovimientoKardex === "function") {
-    await window.registrarMovimientoKardex({
-      producto_nombre: producto,
-      tipo,
-      unidad,
-      ubicacion,
-      cantidad,
-      motivo
-    });
+  const prod = (state.productos || []).find(
+    (p) => (p.nombre || "").trim().toLowerCase() === productoTexto.toLowerCase()
+  );
+
+  let cantidadEnUnidades = cantidadIngresada;
+  let stockAnterior = 0;
+  let stockNuevo = 0;
+
+  if (prod) {
+    const contBulto = parseFloat(prod.contenido_bulto) || 1;
+    const unidDisplay = parseFloat(prod.unidades_display) || contBulto || 1;
+    const u = unidad.toLowerCase();
+
+    if (u.includes("cja") || u.includes("caja") || u.includes("paq") || u.includes("saco") || u.includes("jaba")) {
+      cantidadEnUnidades = cantidadIngresada * contBulto;
+    } else if (u.includes("disp")) {
+      cantidadEnUnidades = cantidadIngresada * unidDisplay;
+    } else if (u.includes("millar")) {
+      cantidadEnUnidades = cantidadIngresada * 1000;
+    } else if (u.includes("medio ciento")) {
+      cantidadEnUnidades = cantidadIngresada * 50;
+    } else if (u.includes("ciento")) {
+      cantidadEnUnidades = cantidadIngresada * 100;
+    } else if (u.includes("doc")) {
+      cantidadEnUnidades = cantidadIngresada * 12;
+    } else if (u.includes("casillero")) {
+      cantidadEnUnidades = cantidadIngresada * 30;
+    }
+
+    stockAnterior = parseFloat(prod.stock) || 0;
+    if (tipo === "ENTRADA") {
+      stockNuevo = stockAnterior + cantidadEnUnidades;
+    } else {
+      stockNuevo = Math.max(0, stockAnterior - cantidadEnUnidades);
+    }
+
+    prod.stock = stockNuevo;
+
+    const clienteSb = typeof sb !== "undefined" ? sb : (window.supabaseClient || window.sb);
+    if (clienteSb && navigator.onLine) {
+      await clienteSb.from("productos").update({ stock: stockNuevo }).eq("id", prod.id);
+    }
   } else {
-    const cliente =
-      typeof clienteSupabase !== "undefined"
-        ? clienteSupabase
-        : (window.supabaseClient || window.sb);
-    if (!cliente) {
-      alert("No hay conexión con Supabase.");
-      return;
-    }
-    const { error } = await cliente.from("kardex_movimientos").insert([{
-      producto_nombre: producto,
-      tipo,
-      unidad,
-      ubicacion,
-      cantidad,
-      motivo
-    }]);
-    if (error) {
-      console.error("Error guardando Kárdex:", error);
-      alert("No se pudo guardar el movimiento.");
-      return;
-    }
+    alert(`Aviso: El producto "${productoTexto}" no coincide exacto con el Inventario. Se guardará en el Kárdex sin sumar stock.`);
   }
 
-  document.getElementById("mk-producto").value = "";
-  document.getElementById("mk-cantidad").value = "";
-  document.getElementById("mk-motivo").value = "";
+  if (typeof window.registrarMovimientoKardex === "function") {
+    await window.registrarMovimientoKardex({
+      productoId: prod ? prod.id : null,
+      productoNombre: prod ? prod.nombre : productoTexto,
+      tipo,
+      unidad,
+      ubicacion,
+      cantidad: cantidadIngresada,
+      stockAnterior,
+      stockNuevo,
+      motivo,
+      referencia: "MANUAL"
+    });
+  }
+
+  if (document.getElementById("mk-producto")) document.getElementById("mk-producto").value = "";
+  if (document.getElementById("mk-cantidad")) document.getElementById("mk-cantidad").value = "";
+  if (document.getElementById("mk-motivo")) document.getElementById("mk-motivo").value = "";
 
   window.cerrarModalMovimientoKardex();
   if (typeof window.cargarKardexDesdeSupabase === "function") {
     await window.cargarKardexDesdeSupabase();
   }
+  if (typeof renderizarInventario === "function") renderizarInventario();
 };
 
 // === PRESENTACIÓN A VENDER: PRECIO Y DESCUENTO DINÁMICO ===
@@ -2980,7 +3076,34 @@ window.guardarMovimientoKardex = async function () {
           : precioMayor > 0
             ? precioMayor / casillerosPorJava
             : 0;
+if (p.includes("medio ciento")) {
+    return {
+      factorUnidades: 50,
+      precioUnitario: precioUnidad * 50
+    };
+  }
 
+  if (p.includes("ciento")) {
+    return {
+      factorUnidades: 100,
+      precioUnitario: (unidPorBulto === 100 && precioMayor > 0) ? precioMayor : (precioUnidad * 100)
+    };
+  }
+
+  if (p.includes("millar")) {
+    return {
+      factorUnidades: 1000,
+      precioUnitario: (unidPorBulto === 1000 && precioMayor > 0) ? precioMayor : (precioUnidad * 1000)
+    };
+  }
+
+  if (p.includes("display")) {
+    const unidDisplay = Number(prod?.unidades_display ?? prod?.unidadesDisplay ?? unidPorBulto) || 1;
+    return {
+      factorUnidades: unidDisplay,
+      precioUnitario: (unidDisplay === unidPorBulto && precioMayor > 0) ? precioMayor : (precioUnidad * unidDisplay)
+    };
+  }
     if (p.includes("java")) {
       return {
         factorUnidades: esHuevo ? casillerosPorJava * unidPorCasillero : unidPorBulto,
