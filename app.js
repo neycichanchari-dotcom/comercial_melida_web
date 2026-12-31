@@ -2969,7 +2969,7 @@ window.filtrarKardexLocal = function () {
     const nuevo = Number(m.stock_nuevo ?? 0);
     const motivo = m.motivo || m.referencia || "";
 
-    return `
+   return `
       <tr>
         <td>${fecha}</td>
         <td>${m.producto_nombre || ""}</td>
@@ -2979,10 +2979,65 @@ window.filtrarKardexLocal = function () {
         <td style="text-align:right;">${ant} ${unidad}</td>
         <td style="text-align:right;"><strong>${nuevo} ${unidad}</strong></td>
         <td>${motivo}</td>
+        <td style="text-align:center;">
+          <button type="button" onclick="eliminarMovimientoKardex('${m.id}')" style="background:#dc2626;color:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:11px;font-weight:bold;cursor:pointer;">Eliminar</button>
+        </td>
       </tr>
     `;
   }).join("");
 };
+
+window.eliminarMovimientoKardex = async function (idMov) {
+  const mov = kardexCache.find((x) => String(x.id) === String(idMov));
+  if (!mov) return;
+  if (!confirm(`¿Seguro que deseas eliminar este movimiento de ${mov.producto_nombre || "Kárdex"}?`)) return;
+
+  try {
+    const clienteSupabase = typeof sb !== "undefined" && sb ? sb : window.supabaseClient || window.sb;
+    if (!clienteSupabase) {
+      alert("Sin conexión a Supabase.");
+      return;
+    }
+
+    const { error } = await clienteSupabase
+      .from("kardex_movimientos")
+      .delete()
+      .eq("id", mov.id);
+
+    if (error) throw error;
+
+    // Preguntar si también revertir el stock en inventario (si aplicó cambio)
+    const diff = (Number(mov.stock_nuevo) || 0) - (Number(mov.stock_anterior) || 0);
+    if (diff !== 0 && mov.producto_id) {
+      const revertir = confirm(
+        `Este movimiento había cambiado el stock en ${diff > 0 ? "+" + diff : diff} unid.\n¿Deseas revertir también ese cambio en tu Inventario?`
+      );
+      if (revertir) {
+        const { data: prodData } = await clienteSupabase
+          .from("productos")
+          .select("stock")
+          .eq("id", mov.producto_id)
+          .single();
+        if (prodData) {
+          const stockCorregido = Math.max(0, (Number(prodData.stock) || 0) - diff);
+          await clienteSupabase
+            .from("productos")
+            .update({ stock: stockCorregido })
+            .eq("id", mov.producto_id);
+          if (typeof cargarProductosDesdeSupabase === "function") {
+            await cargarProductosDesdeSupabase();
+          }
+        }
+      }
+    }
+
+    await cargarKardexDesdeSupabase();
+  } catch (err) {
+    console.error("Error eliminando movimiento Kárdex:", err);
+    alert("No se pudo eliminar el movimiento: " + (err.message || err));
+  }
+};
+    
 
 window.abrirModalMovimientoKardex = function () {
   const m = document.getElementById("modal-mov-kardex");
