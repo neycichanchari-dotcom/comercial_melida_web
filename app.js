@@ -2555,9 +2555,12 @@ function abreviarPresentacion(pres) {
     "six pack": "SIX PACK",
     "six-pack": "SIX PACK",
     sixpack: "SIX PACK",
-    bolsa: "BOLSA",
-    bol: "BOLSA",
-    "bol.": "BOLSA",
+    bolsa: "BOL.",
+    bol: "BOL.",
+    "bol.": "BOL.",
+    millar: "MILL.",
+    "medio millar": "1/2 MILL.",
+    
     kilo: "KG",
     kilogramo: "KG",
     kg: "KG",
@@ -2699,6 +2702,8 @@ window.descargarBoletaActualPNG = async function () {
           .replace(/\bCAJ\.\s*/i, "CAJ.&nbsp;")
           .replace(/\bPAQ\.\s*/i, "PAQ.&nbsp;")
           .replace(/\bSAC\.\s*/i, "SAC.&nbsp;")
+          .replace(/\bBOL\.\s*/i, "BOL.&nbsp;")
+          .replace(/\bMILL\.\s*/i, "MILL.&nbsp;")
           .replace(/\bDISP\.\s*/i, "DISP.&nbsp;")
           .replace(/\bCAS\.\s*/i, "CAS.&nbsp;")
           .replace(/\bJABA\s*/i, "JABA&nbsp;")
