@@ -2537,8 +2537,9 @@ function abreviarPresentacion(pres) {
     display: "DISP.",
     disp: "DISP.",
     "disp.": "DISP.",
-    ciento: "CIENTO",
-    "medio ciento": "1/2 CIENTO",
+   ciento: "CTO.",
+    "medio ciento": "1/2 CTO.",
+    
     unidad: "UND.",
     und: "UND.",
     "und.": "UND.",
@@ -2546,10 +2547,12 @@ function abreviarPresentacion(pres) {
     doc: "DOC.",
     "doc.": "DOC.",
     "media docena": "1/2 DOC.",
-    jaba: "JABA",
-    java: "JABA",
-    "media jaba": "1/2 JABA",
-    "media java": "1/2 JABA",
+    jaba: "JAB.",
+    "jaba completa": "JAB.",
+    java: "JAB.",
+    "media jaba": "1/2 JAB.",
+    "media java": "1/2 JAB.",
+    
     casillero: "CAS.",
     cas: "CAS.",
     "six pack": "SIX PACK",
@@ -2750,8 +2753,8 @@ window.descargarBoletaActualPNG = async function () {
           .replace(/\bMILL\.\s*/i, "MILL.&nbsp;")
           .replace(/\bDISP\.\s*/i, "DISP.&nbsp;")
           .replace(/\bCAS\.\s*/i, "CAS.&nbsp;")
-          .replace(/\bJABA\s*/i, "JABA&nbsp;")
-          .replace(/\bCIENTO\s*/i, "CIENTO&nbsp;")
+          .replace(/\bJAB\.\s*/i, "JAB.&nbsp;")
+         .replace(/\bCTO\.\s*/i, "CTO.&nbsp;")
           .replace(/\bUND\.\s*/i, "UND.&nbsp;");
             
           const precioNum = Number(it.precio ?? 0);
