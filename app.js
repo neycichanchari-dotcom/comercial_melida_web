@@ -587,21 +587,21 @@ function calcularEquivalenciaVenta(prod, presentacionVenta, modoVenta) {
       break;
      case "Medio Ciento":
       factorStock = 50;
-      precioSugerido = precioMenorUnit * 50;
+      precioSugerido = (modoVenta === "MAYOR" && precioMayorBulto > 0)
+        ? (precioMayorBulto * 0.5)
+        : (precioMayorBulto > 0 ? (precioMayorBulto + 1) * 0.5 : precioMenorUnit * 50);
       costoSugerido = costoUnit * 50;
       break;
     case "Ciento":
       factorStock = 100;
-      precioSugerido = (modoVenta === "MAYOR" && parseFloat(prod.precio_mayor) > 0 && contBulto === 100)
+      precioSugerido = (modoVenta === "MAYOR" && precioMayorBulto > 0)
         ? precioMayorBulto
-        : (precioMenorUnit * 100);
+        : (precioMayorBulto > 0 ? precioMayorBulto + 1 : precioMenorUnit * 100);
       costoSugerido = costoUnit * 100;
       break;
     case "Millar":
       factorStock = 1000;
-      precioSugerido = (modoVenta === "MAYOR" && parseFloat(prod.precio_mayor) > 0 && contBulto === 1000)
-        ? precioMayorBulto
-        : (precioMenorUnit * 1000);
+      precioSugerido = precioMayorBulto > 0 ? (precioMayorBulto * 10) : (precioMenorUnit * 1000);
       costoSugerido = costoUnit * 1000;
       break;
     case "Display": {
