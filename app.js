@@ -569,15 +569,23 @@ function calcularEquivalenciaVenta(prod, presentacionVenta, modoVenta) {
       costoSugerido = costoUnit * 0.25;
       break;
     case "Java":
+    case "Jaba":
       factorStock = contBulto || 1;
-      precioSugerido = (modoVenta === "MAYOR") ? precioMayorBulto : precioMenorUnit * factorStock;
+      precioSugerido = precioMayorBulto;
       costoSugerido = costoBulto || (costoUnit * factorStock);
       break;
-    case "Casillero":
+    case "Media Java":
+    case "Media Jaba":
       factorStock = (contBulto || 1) * 0.5;
-      precioSugerido = (modoVenta === "MAYOR") ? precioMayorBulto * 0.5 : precioMenorUnit * factorStock;
+      precioSugerido = (modoVenta === "MAYOR") ? precioMayorBulto * 0.5 : (precioMayorBulto > 0 ? precioMayorBulto * 0.5 : precioMenorUnit * factorStock);
       costoSugerido = (costoBulto || (costoUnit * (contBulto || 1))) * 0.5;
       break;
+    case "Casillero":
+      factorStock = 30;
+      precioSugerido = parseFloat(prod.precio_docena) > 0 ? parseFloat(prod.precio_docena) : (precioMenorUnit * 30);
+      costoSugerido = costoUnit * 30;
+      break;
+      
     case "Ciento":
       factorStock = 100;
       precioSugerido = precioMenorUnit * 100;
@@ -670,16 +678,19 @@ function recalcularPreviewVenta() {
   if (prod) {
     factor = calcularEquivalenciaVenta(prod, pres, state.modoVenta).factorStock;
     unidadEtiqueta = prod.presentacion === "Saco" || prod.presentacion === "Kilo" ? "Kilos" : "Unidades";
-    const esHuevos = String(prod.nombre || "").toUpperCase().includes("HUEVOS");
+    const esHuevos = String(prod.nombre || "").toUpperCase().includes("HUEVO");
     const presLower = String(pres || "").toLowerCase();
     if (esHuevos && presLower.includes("casillero")) {
       factor = 30;
       unidadEtiqueta = "Unidades";
-    }
-    if (esHuevos && presLower.includes("java")) {
+    } else if (esHuevos && (presLower.includes("media jaba") || presLower.includes("media java"))) {
+      factor = 180;
+      unidadEtiqueta = "Unidades";
+    } else if (esHuevos && (presLower.includes("jaba") || presLower.includes("java"))) {
       factor = 360;
       unidadEtiqueta = "Unidades";
     }
+    
   }
 
   const descStock = cant * factor;
@@ -3064,16 +3075,22 @@ window.guardarMovimientoKardex = async function () {
     const nombreProd = String(prod?.nombre || prod?.name || textoPres || "").toUpperCase();
     const presNorm = String(textoPres || "").toLowerCase();
 
-    if (nombreProd.includes("HUEVOS") && presNorm.includes("casillero")) {
-      cfg.factorUnidades = 30;
-      cfg.precioUnitario = 13.00;
-    }
+   if (nombreProd.includes("HUEVO")) {
+      const precioJabaReal = parseFloat(prod.precio_mayor) > 0 ? parseFloat(prod.precio_mayor) : (parseFloat(prod.precio_venta) * 360);
+      const precioCasilleroReal = parseFloat(prod.precio_docena) > 0 ? parseFloat(prod.precio_docena) : 13.00;
 
-    if (nombreProd.includes("HUEVOS") && presNorm.includes("java")) {
-      cfg.factorUnidades = 360;
-      cfg.precioUnitario = 240.00;
+      if (presNorm.includes("media jaba") || presNorm.includes("media java")) {
+        cfg.factorUnidades = 180;
+        cfg.precioUnitario = precioJabaReal * 0.5;
+      } else if (presNorm.includes("jaba") || presNorm.includes("java")) {
+        cfg.factorUnidades = 360;
+        cfg.precioUnitario = precioJabaReal;
+      } else if (presNorm.includes("casillero")) {
+        cfg.factorUnidades = 30;
+        cfg.precioUnitario = precioCasilleroReal;
+      }
     }
-
+    
     const cant = Math.max(1, Number(cantInput?.value || 1));
     if (precioInput && cfg.precioUnitario > 0) {
       precioInput.value = cfg.precioUnitario.toFixed(2);
