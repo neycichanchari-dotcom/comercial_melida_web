@@ -2788,7 +2788,10 @@ window.descargarBoletaActualPNG = async function () {
       </div>`;
   }
   
- const totalNum = Number(total) || 0;
+ const totalCalculadoItems = Array.isArray(items) && items.length > 0
+      ? items.reduce((acc, it) => acc + (Number(it.subtotal ?? (Number(it.cantidad ?? 1) * Number(it.precio ?? 0))) || 0), 0)
+      : (Number(total) || 0);
+    const totalNum = totalCalculadoItems;
     const textoSon = typeof numeroALetrasSoles === "function" ? numeroALetrasSoles(totalNum) : "";
     setIfEmpty(["ticketTotal", "tkTotal"], `
       <div>TOTAL: S/ ${totalNum.toFixed(2)}</div>
