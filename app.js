@@ -2583,6 +2583,50 @@ function parseCantidad(valor) {
   return isNaN(num) || num <= 0 ? 1 : num;
 }
 
+function numeroALetrasSoles(monto) {
+  const num = Number(monto) || 0;
+  const entero = Math.floor(num);
+  const centavos = Math.round((num - entero) * 100);
+  const centStr = String(centavos).padStart(2, "0");
+
+  const unidades = ["", "UN", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE"];
+  const especiales = ["DIEZ", "ONCE", "DOCE", "TRECE", "CATORCE", "QUINCE", "DIECISEIS", "DIECISIETE", "DIECIOCHO", "DIECINUEVE"];
+  const decenas = ["", "", "VEINTE", "TREINTA", "CUARENTA", "CINCUENTA", "SESENTA", "SETENTA", "OCHENTA", "NOVENTA"];
+  const centenas = ["", "CIENTO", "DOSCIENTOS", "TRESCIENTOS", "CUATROCIENTOS", "QUINIENTOS", "SEISCIENTOS", "SETECIENTOS", "OCHOCIENTOS", "NOVECIENTOS"];
+
+  function convertirMenor1000(n) {
+    if (n === 0) return "";
+    if (n === 100) return "CIEN";
+    let texto = "";
+    const c = Math.floor(n / 100);
+    const resto = n % 100;
+    if (c > 0) texto += centenas[c] + (resto > 0 ? " " : "");
+    if (resto >= 10 && resto <= 19) {
+      texto += especiales[resto - 10];
+    } else if (resto >= 21 && resto <= 29) {
+      texto += "VEINTI" + unidades[resto - 20];
+    } else {
+      const d = Math.floor(resto / 10);
+      const u = resto % 10;
+      if (d > 0) texto += decenas[d] + (u > 0 ? " Y " : "");
+      if (u > 0) texto += unidades[u];
+    }
+    return texto.trim();
+  }
+
+  let letras = "";
+  if (entero === 0) {
+    letras = "CERO";
+  } else {
+    const miles = Math.floor(entero / 1000);
+    const restoMiles = entero % 1000;
+    if (miles === 1) letras += "MIL";
+    else if (miles > 1) letras += convertirMenor1000(miles) + " MIL";
+    if (restoMiles > 0) letras += (letras ? " " : "") + convertirMenor1000(restoMiles);
+  }
+
+  return `SON: ${letras} CON ${centStr}/100 SOLES`;
+}
 window.descargarBoletaActualPNG = async function () {
   const el = document.getElementById("ticketProforma");
   if (!el || typeof html2canvas !== "function") {
@@ -2744,19 +2788,26 @@ window.descargarBoletaActualPNG = async function () {
       </div>`;
   }
   
-  setIfEmpty(["ticketTotal", "tkTotal"], `TOTAL: S/ ${Number(total).toFixed(2)}`);
+ const totalNum = Number(total) || 0;
+    const textoSon = typeof numeroALetrasSoles === "function" ? numeroALetrasSoles(totalNum) : "";
+    setIfEmpty(["ticketTotal", "tkTotal"], `
+      <div>TOTAL: S/ ${totalNum.toFixed(2)}</div>
+      <div style="font-size:10px;font-weight:bold;margin-top:4px;text-align:left;">${textoSon}</div>
+    `);
 
-  const pieId = document.getElementById("ticketFooter")
-    ? "ticketFooter"
-    : document.getElementById("tkFooter")
+    const pieId = document.getElementById("ticketFooter")
+      ? "ticketFooter"
+      : document.getElementById("tkFooter")
       ? "tkFooter"
       : null;
-  if (pieId) {
-    document.getElementById(pieId).innerHTML = `
-      <div style="margin-top:10px;text-align:center;font-size:12px;">
-        <div>Gracias por su compra, vuelve pronto</div>
-      </div>`;
-  }
+    if (pieId) {
+      document.getElementById(pieId).innerHTML = `
+        <div style="margin-top:8px;text-align:center;font-size:12px;">
+          <div>Gracias por su compra, vuelve pronto</div>
+        </div>
+      `;
+    }
+  
   
   const prevDisplay = el.style.display;
   const prevOverflow = el.style.overflow;
